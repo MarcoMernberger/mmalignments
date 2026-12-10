@@ -9,13 +9,12 @@ from subprocess import CompletedProcess
 from typing import Callable, Mapping
 
 from mmalignments.models.artifacts import ArtifactSet
-from mmalignments.models.data import Genome
+from mmalignments.models.genome import EnsemblGenome as Genome
 from mmalignments.models.elements import (
     Element,
     MappedElement,
     NextGenSample,
     element,
-    #    sample_fastqs,
 )
 from mmalignments.models.overlay import (
     CfgType,
@@ -685,7 +684,7 @@ class BWAMem2(External):
         out: OutType | SpecValues[OutType] | None = None,
         par: ParType | SpecValues[ParType] | None = None,
         cfg: CfgType | SpecValues[CfgType] | None = None,
-    ) -> tuple[Element | None, ...]:
+    ) -> tuple[MappedElement, Element, Element, Element, Element | None]:
         """
         Align FASTQ reads to a reference genome, then sort and index the BAM.
 

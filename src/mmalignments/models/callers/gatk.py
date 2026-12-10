@@ -1532,7 +1532,7 @@ class GATK(External):
         index_off: bool = False,
         par: ParType | None = None,
         cfg: CfgType | None = None,
-    ) -> Element:
+    ) -> VcfElement:
         """High-level function for filtering Mutect2 calls.
 
         Creates an Element that applies GATK filtering to Mutect2 VCF output.

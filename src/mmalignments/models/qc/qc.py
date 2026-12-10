@@ -14,7 +14,7 @@ from typing import Any, Mapping
 from mmalignments.models.aligners.samtools import Samtools
 from mmalignments.models.artifacts import ArtifactSet
 from mmalignments.models.callers.gatk import GATK
-from mmalignments.models.data import Genome
+from mmalignments.models.genome import EnsemblGenome as Genome
 from mmalignments.models.elements import (
     Element,
     FileSource,
