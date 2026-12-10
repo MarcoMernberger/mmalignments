@@ -863,12 +863,38 @@ class GATK(External):
         mutect_elements: Sequence[Element],
         *,
         block: str | int,
+        meta_columns: list[str] | None = None,
         tag: TagType | None = None,
         out: OutType | None = None,
         par: ParType | None = None,
         cfg: CfgType | None = None,
     ) -> Element:
-        """Build mutation counts and AF and FRAG_VAF matrices from VCFs."""
+        """Build mutation counts and AF and FRAG_VAF matrices from VCFs.
+
+        Parameters
+        ----------
+        mutation_table : Element
+            Candidate mutation table.
+        mutect_elements : Sequence[Element]
+            Mutect2 VCF elements, one per sample.
+        block : str or int
+            Block used to name the outputs.
+        meta_columns : list[str] or None
+            Additional candidate columns to include in all three outputs.
+        tag : TagType or None
+            Element tag override.
+        out : OutType or None
+            Output specification override.
+        par : ParType or None
+            Reserved parameter overlay.
+        cfg : CfgType or None
+            Reserved runtime configuration overlay.
+
+        Returns
+        -------
+        Element
+            Deferred mutation counts and VAF matrices.
+        """
 
         from mmalignments.services.io import safe_name
 
@@ -891,7 +917,7 @@ class GATK(External):
             ),
             out,
         )
-        determinants = ()
+        determinants = tuple(dict.fromkeys(meta_columns or ()))
         key = Element.generate_key(
             resolved_tag,
             self.version_name,
@@ -906,6 +932,7 @@ class GATK(External):
             matrix_path=artifacts.primary.resolve(),
             counts_path=artifacts["counts"].resolve(),
             frag_matrix_path=artifacts["frag_vaf_matrix"].resolve(),
+            meta_columns=meta_columns,
         )
 
         return Element(
@@ -926,6 +953,7 @@ class GATK(External):
         counts_path: Path,
         *,
         frag_matrix_path: Path | None = None,
+        meta_columns: list[str] | None = None,
     ) -> Runnable:
         """Write candidate-by-sample VAF and long-form counts from Mutect2 VCFs.
 
@@ -940,8 +968,26 @@ class GATK(External):
         Absent alleles receive zeros. Missing fields on matching records are
         written as empty values.
 
-        frag_matrix_path defaults to a sibling of matrix_path with a
-        frag_vaf_matrix suffix in the filename stem.
+        Parameters
+        ----------
+        mutect_paths : Sequence[Path]
+            Mutect2 VCF paths, one per sample.
+        mutation_table : Path
+            Candidate mutation table.
+        matrix_path : Path
+            Destination for the AF matrix.
+        counts_path : Path
+            Destination for the long-form counts.
+        frag_matrix_path : Path or None
+            Destination for the fragment VAF matrix. Defaults to a sibling of
+            matrix_path with a frag_vaf_matrix suffix in the filename stem.
+        meta_columns : list[str] or None
+            Additional columns from the candidate table, in output order.
+
+        Returns
+        -------
+        Runnable
+            Deferred writer for all three tables.
         """
         if frag_matrix_path is None:
             prefix = matrix_path.stem.removesuffix("vaf_matrix")
@@ -956,7 +1002,9 @@ class GATK(External):
                 "AF matrix, fragment VAF matrix, and counts paths must differ."
             )
 
-        def call():
+        metadata = tuple(meta_columns or ())
+
+        def call() -> None:
             allele_columns = ["chrom", "pos", "ref", "alt"]
             variant_columns = ["block", "mutation_id", *allele_columns]
             depth_columns = [
@@ -974,13 +1022,20 @@ class GATK(External):
                 "vaf_percent",
                 *fraction_columns,
             ]
+            collisions = set(metadata).intersection(count_columns)
+            if collisions:
+                raise ValueError(
+                    "Metadata columns conflict with count columns: "
+                    f"{sorted(collisions)}"
+                )
+            output_columns = list(dict.fromkeys([*variant_columns, *metadata]))
             read_options = (
                 {} if mutation_table.suffix == ".parquet" else {"dtype": {"chrom": str}}
             )
             candidates = read_frame(mutation_table, **read_options).reset_index(
                 drop=True
             )
-            missing = set(variant_columns) - set(candidates.columns)
+            missing = set(output_columns) - set(candidates.columns)
             if missing:
                 raise ValueError(
                     f"Candidate table {mutation_table} is missing columns: "
@@ -992,7 +1047,7 @@ class GATK(External):
                 .itertuples(index=False, name=None)
             )
             wanted = set(candidate_keys)
-            matrix = candidates[variant_columns].copy()
+            matrix = candidates[output_columns].copy()
             frag_matrix = matrix.copy()
             counts = []
 
@@ -1006,7 +1061,7 @@ class GATK(External):
                         f"Duplicate or reserved sample name {sample!r} in {vcf_path}"
                     )
                 observations = _candidate_allele_metrics(vcf, sample, wanted, vcf_path)
-                sample_counts = candidates[variant_columns].copy()
+                sample_counts = candidates[output_columns].copy()
                 sample_counts["sample"] = sample
                 called_column = f"called_{sample}"
                 rows = [
@@ -1029,12 +1084,12 @@ class GATK(External):
                     metrics["frag_vaf"] * 100
                 )
                 counts.append(
-                    sample_counts.join(metrics)[variant_columns + count_columns]
+                    sample_counts.join(metrics)[output_columns + count_columns]
                 )
             count_table = (
                 pd.concat(counts, ignore_index=True)
                 if counts
-                else pd.DataFrame(columns=variant_columns + count_columns)
+                else pd.DataFrame(columns=output_columns + count_columns)
             )
             write_frame(matrix, matrix_path, index=False)
             write_frame(frag_matrix, frag_matrix_path, index=False)
@@ -1477,7 +1532,7 @@ class GATK(External):
         index_off: bool = False,
         par: ParType | None = None,
         cfg: CfgType | None = None,
-    ) -> Element:
+    ) -> VcfElement:
         """High-level function for filtering Mutect2 calls.
 
         Creates an Element that applies GATK filtering to Mutect2 VCF output.
