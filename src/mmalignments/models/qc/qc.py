@@ -505,7 +505,7 @@ def pre_alignment_qc(
 
 
 def post_mapping_qc_with_multiqc(
-    mapped: MappedElement,
+    mapped: MappedElement | FileSource,
     reference: Genome,
     *,
     refdict_element: Element | FileSource | None = None,

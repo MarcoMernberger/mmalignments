@@ -430,7 +430,7 @@ class BCFtools(External):
     @element
     def normalize(
         self,
-        called: VcfElement,
+        called: Element | VcfElement,
         genome: EnsemblGenome,
         *,
         multiallelic: str = "-any",

@@ -4,47 +4,50 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import subprocess
+import warnings
 from pathlib import Path
 from subprocess import CompletedProcess
 from typing import Callable, Mapping, Sequence
 
 import pandas as pd
 
-from mmalignments.models.aligners.samtools import (
-    Samtools,  # type: ignore[import]
-)
+from mmalignments.models.aligners.samtools import Samtools
 from mmalignments.models.artifacts import ArtifactSet
-from mmalignments.models.genome import (
-    EnsemblGenome as Genome,  # type: ignore[import]
-)
-
 from mmalignments.models.elements import (
     Element,
+    Source,
     FileSource,
     MappedElement,
     element,
 )
-from mmalignments.models.parameters import ParamSet
+from mmalignments.models.genome import (
+    EnsemblGenome as Genome,  # type: ignore[import]
+)
 from mmalignments.models.overlay import (
     CfgType,
     ElementTag,
-    OutSpec,
     FileSpec,
+    OutSpec,
     OutType,
+    Par,
     ParType,
     SpecValues,
     TagType,
     pick_spec,
 )
+from mmalignments.models.parameters import ParamSet
+from mmalignments.models.specs import CallSpec, Runnable
 from mmalignments.models.tags import (
     Method,
     Omics,
     Stage,
     State,
 )
-from mmalignments.models.specs import Runnable, CallSpec
+from mmalignments.services.dependencies import stable_hash
 from mmalignments.services.io import read_frame, read_vcf, write_frame
+
 from ..externals import External, SubroutineIn, subroutine
 
 logger = logging.getLogger(__name__)
@@ -55,54 +58,66 @@ def _candidate_allele_metrics(
     sample: str,
     wanted: set[tuple[str, int, str, str]],
     vcf_path: Path,
-) -> dict[tuple[str, int, str, str], tuple[bool, int, int, int, float, float]]:
-    """Read allele depths and the reported AF and FRAG_VAF for each match."""
+) -> dict[tuple[str, int, str, str], dict[str, str | int | float | None]]:
+    """Extract single-sample allele support, including filtered records."""
     observations = {}
-    columns = ["CHROM", "POS", "REF", "ALT", "FILTER", "FORMAT", sample]
-    for chrom, pos, ref, alt, filters, fmt, values in vcf[columns].itertuples(
+    columns = ["CHROM", "POS", "REF", "ALT", "FILTER", "INFO", "FORMAT", sample]
+    for chrom, pos, ref, alt, filters, info, fmt, values in vcf[columns].itertuples(
         index=False, name=None
     ):
-        alt_alleles = alt.split(",")
-        keys = [(chrom, pos, ref, allele) for allele in alt_alleles]
+        keys = [(chrom, pos, ref, allele) for allele in alt.split(",")]
         if wanted.isdisjoint(keys):
             continue
         fields = dict(zip(fmt.split(":"), values.split(":")))
-        ad = fields.get("AD", ".")
-        if ad in {"", "."}:
-            depths = [0] * (len(alt_alleles) + 1)
-        else:
-            depths = [0 if value == "." else int(value) for value in ad.split(",")]
-            if len(depths) != len(alt_alleles) + 1 or min(depths) < 0:
-                raise ValueError(f"Invalid AD {ad!r} at {chrom}:{pos} in {vcf_path}")
-        ref_count = depths[0]
-        total_alt = sum(depths[1:])
-        fractions = []
-        for field in ("AF", "FRAG_VAF"):
+        vectors = {}
+        for field in ("AD", "FAD", "AF", "FRAG_VAF"):
             raw = fields.get(field, ".")
-            values = raw.split(",") if raw not in {"", "."} else ["."] * len(keys)
-            if len(values) != len(keys):
+            size = len(keys) + int(field in {"AD", "FAD"})
+            parts = raw.split(",") if raw not in {"", "."} else ["."] * size
+            if len(parts) != size:
                 raise ValueError(
                     f"Invalid {field} {raw!r} at {chrom}:{pos} in {vcf_path}"
                 )
-            fractions.append(
-                [
-                    float(value) if value not in {"", "."} else float("nan")
-                    for value in values
-                ]
-            )
-        for key, alt_count, af, frag_vaf in zip(keys, depths[1:], *fractions):
+            vectors[field] = parts
+        ad = [int(x) for x in vectors["AD"] if x not in {"", "."}]
+        fad = [int(x) for x in vectors["FAD"] if x not in {"", "."}]
+        if min(ad + fad, default=0) < 0:
+            raise ValueError(f"Negative depth at {chrom}:{pos} in {vcf_path}")
+        if len(ad) != len(keys) + 1:
+            ad = []
+        if len(fad) != len(keys) + 1:
+            fad = []
+        # Single-sample TOTAL_FAD preserves other ALT fragments after splitting.
+        total = re.search(r"(?:^|;)TOTAL_FAD=(\d+)(?:;|$)", info)
+        depth = int(total[1]) if total else sum(fad) if fad else None
+        if depth is not None and depth < sum(fad):
+            raise ValueError(f"Inconsistent TOTAL_FAD at {chrom}:{pos} in {vcf_path}")
+        for i, key in enumerate(keys, 1):
             if key not in wanted:
                 continue
             if key in observations:
                 raise ValueError(f"Duplicate candidate allele {key} in {vcf_path}")
-            observations[key] = (
-                filters == "PASS",
-                ref_count,
-                alt_count,
-                total_alt - alt_count,
-                af,
-                frag_vaf,
-            )
+            af = vectors["AF"][i - 1]
+            frag = vectors["FRAG_VAF"][i - 1]
+            if depth == 0:
+                vaf = None
+            elif frag not in {"", "."}:
+                vaf = float(frag)
+            else:
+                vaf = fad[i] / depth if fad and depth else None
+            observations[key] = {
+                "called_by_mutect": filters == "PASS",
+                "mutect_filter": filters,
+                "ref_count": ad[0] if ad else None,
+                "alt_count": ad[i] if ad else None,
+                "other_count": sum(ad[1:]) - ad[i] if ad else None,
+                "depth": sum(ad) if ad else None,
+                "ref_fragment_count": fad[0] if fad else None,
+                "alt_fragment_count": fad[i] if fad else None,
+                "fragment_depth": depth,
+                "af_percent": float(af) * 100 if af not in {"", "."} else None,
+                "vaf_percent": vaf * 100 if vaf is not None else None,
+            }
     return observations
 
 
@@ -121,21 +136,19 @@ class GATK(External):
 
         gatk = GATK(primary_binary="code/gatk-4.6.2.0/gatk")
         mark_dups_runner = gatk.mark_duplicates(
-                input_bam="sorted.bam",
-                output_bam="dedup.bam",
-                metrics_file="metrics.txt"
+            input_bam="sorted.bam", output_bam="dedup.bam", metrics_file="metrics.txt"
         )
         mark_dups_runner()  # Execute
 
     Run Mutect2 for somatic variant calling::
 
         mutect_runner = gatk.mutect2(
-                reference="genome.fa",
-                input_bams=["tumor.bam", "normal.bam"],
-                tumor_sample="TUMOR",
-                normal_sample="NORMAL",
-                output_vcf="tumor.vcf.gz",
-                intervals="targets.bed"
+            reference="genome.fa",
+            input_bams=["tumor.bam", "normal.bam"],
+            tumor_sample="TUMOR",
+            normal_sample="NORMAL",
+            output_vcf="tumor.vcf.gz",
+            intervals="targets.bed",
         )
         mutect_runner()
 
@@ -151,7 +164,7 @@ class GATK(External):
     def __init__(
         self,
         name: str = "gatk",
-        primary_binary: str = "/project/code/gatk-4.6.2.0/gatk",
+        primary_binary: str = "gatk",
         version: str | None = None,
         source: str = "https://github.com/broadinstitute/gatk",
         parameters: Mapping[str, ParamSet] | ParamSet | str | Path | None = None,
@@ -175,11 +188,30 @@ class GATK(External):
             this can be a mapping from subroutine names to parameter sets.
             This will be used for default parameters, validation and
             constructing cli arguments in the ``build_cmd`` function.
+            Custom registries must provide every option used by each subcommand,
+            with native defaults recorded for documentation only. Keys must match
+            the long GATK flag with leading dashes removed and hyphens replaced
+            by underscores. Case is preserved. _thread_spec is scheduler metadata.
+            Pass file dependencies directly to element methods, never via Par.
             If a file path or string is provided, it will be loaded from JSON
             and converted to ParamSet.
         """
         parameters_file = Path(__file__).parent / "gatk.json"
         parameters = parameters or parameters_file
+        metadata = json.loads(parameters_file.read_text())
+        if isinstance(parameters, (str, Path)) and Path(parameters) != parameters_file:
+            for cmd, entries in json.loads(Path(parameters).read_text()).items():
+                for key, entry in entries.items():
+                    metadata.setdefault(cmd, {}).setdefault(key, {}).update(entry)
+        self._dependencies = {
+            cmd: {
+                key: spec["dependency"]
+                for name, spec in entries.items()
+                if "dependency" in spec
+                for key in (name, *spec.get("input_aliases", ()))
+            }
+            for cmd, entries in metadata.items()
+        }
 
         super().__init__(
             name=name,
@@ -188,6 +220,122 @@ class GATK(External):
             source=source,
             parameters=parameters or {},
         )
+
+    @staticmethod
+    def _interval_is_path(value: object) -> bool:
+        """Distinguish literal contigs and coordinates from interval files."""
+        if not isinstance(value, str) or "/" in value or "\\" in value:
+            return True
+        name = value.lower().removesuffix(".gz").removesuffix(".bgz")
+        return (
+            name.endswith(
+                (
+                    ".bed",
+                    ".interval_list",
+                    ".intervals",
+                    ".list",
+                    ".vcf",
+                    ".bcf",
+                    ".picard",
+                    ".txt",
+                    ".gff",
+                    ".gff3",
+                    ".gtf",
+                )
+            )
+            or Path(value).is_file()
+        )
+
+    def to_cli(self, params: ParType, subroutine: str | None = None) -> list[str]:
+        """Validate explicit GATK options and render only the supplied values.
+
+        Parameters
+        ----------
+        params : ParType
+            Options for this invocation. File dependencies belong to the DAG.
+        subroutine : str | None
+            Registered GATK subcommand.
+
+        Returns
+        -------
+        list[str]
+            Registered long flags and their values, including explicit false and zero.
+        """
+        specs = self.get_paramset(subroutine).specs
+        dependencies = self._dependencies.get(subroutine, {})
+        tokens: list[str] = []
+        for name, value in params.items():
+            values = value if isinstance(value, (list, tuple)) else [value]
+            dependency = dependencies.get(name)
+            if (
+                dependency == "file"
+                or any(isinstance(v, (Element, FileSource)) for v in values)
+                or (
+                    dependency == "interval"
+                    and any(self._interval_is_path(v) for v in values if v is not None)
+                )
+            ):
+                raise ValueError(
+                    f"{subroutine}: {name} cannot be passed via Par. Pre-calculated "
+                    "file dependencies may only be injected as Elements or Source "
+                    "objects directly into the element method."
+                )
+            spec = specs.get(name)
+            if spec is None or name == "_thread_spec":
+                raise ValueError(
+                    f"Unknown parameter {name!r} for {subroutine} in GATK registry"
+                )
+            flag = spec.flag
+            if (
+                not flag
+                or not flag.startswith("--")
+                or name != flag[2:].replace("-", "_")
+            ):
+                raise ValueError(
+                    f"Invalid registry flag {flag!r} for {subroutine}.{name}"
+                )
+            for item in values:
+                if item is None:
+                    continue
+                if name == "pcr_indel_model" and item not in (
+                    "CONSERVATIVE",
+                    "HOSTILE",
+                    "AGGRESSIVE",
+                    "NONE",
+                ):
+                    raise ValueError(f"Invalid pcr_indel_model: {item}")
+                tokens.extend(
+                    [flag, str(item).lower() if isinstance(item, bool) else str(item)]
+                )
+        return tokens
+
+    def signature_determinants(
+        self, params: ParType | None, subroutine: str | None = None
+    ) -> tuple[str, ...]:
+        """Track explicit overrides without injecting tool defaults.
+
+        Parameters
+        ----------
+        params : ParType | None
+            Options supplied by the caller before runtime thread allocation.
+        subroutine : str | None
+            GATK subcommand whose registry controls output sensitivity.
+
+        Returns
+        -------
+        tuple[str, ...]
+            Stable determinants for options affecting the output.
+        """
+        if not params:
+            return ()
+        specs = self.get_paramset(subroutine).specs
+        return Par(
+            **{
+                name: value
+                for name, value in params.to_dict().items()
+                if name not in specs or specs[name].affects_output
+            }
+        ).determinants
 
     def get_version(self, fallback: str | None = None) -> str | None:
         """Get GATK version string.
@@ -226,14 +374,10 @@ class GATK(External):
                 check=False,
                 timeout=10,
             )
-            if cp.returncode == 0 and cp.stdout:
-                # Parse version from output
-                for line in cp.stdout.splitlines():
-                    if "GATK" in line or "gatk" in line:
-                        parts = line.split()
-                        for part in parts:
-                            if part[0].isdigit() and "." in part:
-                                return part
+            if cp.returncode == 0:
+                match = re.search(r"GATK\)?\s+v?(\d+(?:\.\d+)+)", cp.stdout + cp.stderr)
+                if match:
+                    return match.group(1)
         except Exception:
             pass
 
@@ -303,7 +447,7 @@ class GATK(External):
             If True, do not create BAM index after marking duplicates. Default
             is False.
         par : ParType | None
-            Additional GATK parameters (e.g., Par(remove_duplicates=True)).
+            Additional GATK parameters (e.g., Par(REMOVE_DUPLICATES=True)).
         cfg : CfgType | None
             Configuration for running the command.
 
@@ -373,7 +517,7 @@ class GATK(External):
             input BAM and extension ``bam``. The metrics file is written next
             to the BAM as ``<bam>.metrics.txt``.
         par : ParType | None
-            Additional GATK parameters (e.g., Par(remove_duplicates=True)).
+            Additional GATK parameters (e.g., Par(REMOVE_DUPLICATES=True)).
         cfg : CfgType | None
             Configuration for running the command.
 
@@ -414,7 +558,7 @@ class GATK(External):
                 "bai", output_bam.with_suffix(output_bam.suffix + ".bai")
             )
 
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "MarkDuplicates")
         key = Element.generate_key(
             resolved_tag, self.version_name, "MarkDuplicates", input=mapped.bam.stem
         )
@@ -535,7 +679,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "LearnReadOrientationModel")
         key = Element.generate_key(
             resolved_tag,
             self.version_name,
@@ -556,6 +700,37 @@ class GATK(External):
     # Mutect2
     ###########################################################################
 
+    @staticmethod
+    def _realigned_bam(output_vcf: Path | str, tumor_bam: Path | str) -> Path:
+        """Name the single BAM after the first tumor in the output directory."""
+        return (
+            Path(output_vcf).parent / Path(tumor_bam).with_suffix(".realigned.bam").name
+        )
+
+    @staticmethod
+    def _vcf_index(vcf: Path) -> Path:
+        """Return the index path for a plain or compressed VCF."""
+        return Path(str(vcf) + (".idx" if vcf.suffix == ".vcf" else ".tbi"))
+
+    @staticmethod
+    def _allele_files(alleles: Element | FileSource) -> tuple[Path, Path]:
+        """Validate declared artifacts without requiring upstream files to exist yet."""
+        if not isinstance(alleles, (Element, FileSource)):
+            raise TypeError("alleles must be an Element or FileSource")
+        vcf = getattr(alleles, "vcf", None)
+        if vcf is None:
+            vcf = alleles.artifacts.primary
+        index = getattr(alleles, "index", None)
+        if not isinstance(vcf, Path) or not vcf.name.endswith((".vcf", ".vcf.gz")):
+            raise ValueError("alleles must expose a VCF path via .vcf or .file")
+        if not isinstance(index, Path) or index.absolute() != GATK._vcf_index(
+            vcf.absolute()
+        ):
+            raise ValueError(
+                "alleles.index must be the VCF path with .tbi (.vcf.gz) or .idx (.vcf) appended"
+            )
+        return vcf.absolute(), index.absolute()
+
     @subroutine
     def mutect2_bam(
         self,
@@ -567,6 +742,8 @@ class GATK(External):
         targets_padded_bed: Path | str | None = None,
         germline_resource: Path | str | None = None,
         panel_of_normals: Path | str | None = None,
+        alleles: Path | str | None = None,
+        realigned_out: bool = False,
         f1r2_tar_gz: Path | str | None = None,
         index_off: bool = False,
         par: ParType | None = None,
@@ -593,13 +770,20 @@ class GATK(External):
             Germline resource VCF for filtering.
         panel_of_normals : Path | str | None
             Panel of normals VCF.
+        alleles : Path | str | None
+            Known variants VCF for force calling.
+        realigned_out : bool
+            Write one realigned BAM named after the first tumor BAM alongside the VCF.
         f1r2_tar_gz : Path | str | None
             Output file for F1R2 metrics (for orientation model).
         index_off : bool
             If True, do not create an index for the output VCF file. By default,
             an index will be created.
         par : ParType | None
-            Additional GATK parameters (e.g., Par()).
+            Use disable_read_filter="NotDuplicateReadFilter" to include duplicates.
+            Supports max_reads_per_alignment_start
+            (50, zero disables downsampling) and pcr_indel_model (CONSERVATIVE,
+            HOSTILE, AGGRESSIVE or NONE).
         cfg : CfgType | None
             Configuration for running the command.
 
@@ -625,16 +809,14 @@ class GATK(External):
         subcommand = "Mutect2"
         arguments = [subcommand, "-R", self.strabs(reference)]
         in_paths = [reference]
-        names = []
 
-        for name, bam in input_bams_tumor.items():
+        for bam in input_bams_tumor.values():
             arguments.extend(["-I", self.strabs(bam)])
-            names.extend(["-tumor", name])
             in_paths.append(bam)
         if input_bams_normal:
             for name, bam in input_bams_normal.items():
                 arguments.extend(["-I", self.strabs(bam)])
-                names.extend(["-normal", name])
+                arguments.extend(["--normal-sample", name])
                 in_paths.append(bam)
 
         if targets_padded_bed:
@@ -646,15 +828,23 @@ class GATK(External):
         if panel_of_normals:
             arguments.extend(["--panel-of-normals", self.strabs(panel_of_normals)])
             in_paths.append(panel_of_normals)
+        if alleles is not None:
+            arguments.extend(["--alleles", self.strabs(alleles)])
+            in_paths.append(alleles)
+        outputs = [output_vcf]
+        if realigned_out:
+            bam = self._realigned_bam(output_vcf, next(iter(input_bams_tumor.values())))
+            arguments.extend(["--bam-output", self.strabs(bam)])
+            outputs.append(bam)
         if f1r2_tar_gz:
             arguments.extend(["--f1r2-tar-gz", self.strabs(f1r2_tar_gz)])
-            in_paths.append(f1r2_tar_gz)
+            outputs.append(f1r2_tar_gz)
 
         output = self.strabs(output_vcf)
         arguments.extend(["-O", output])
         # by default also calculate an index
         post = self.index_feature_file(output) if not index_off else None
-        return arguments, subcommand, in_paths, [output_vcf], None, None, post
+        return arguments, subcommand, in_paths, outputs, None, None, post
 
     @element
     def mutect2(
@@ -667,6 +857,8 @@ class GATK(External):
         targets_padded: Element | None = None,
         germline_resource: Element | None = None,
         panel_of_normals: Element | None = None,
+        alleles: Element | FileSource | None = None,
+        realigned_out: bool = False,
         f1r2_tar_gz: bool = True,
         index_off: bool = False,
         tag: TagType | None = None,
@@ -697,6 +889,10 @@ class GATK(External):
             Element with a germline resource VCF for filtering.
         panel_of_normals : Element | None
             Element with a panel of normals VCF.
+        alleles : Element | FileSource | None
+            Known variants supplied via .vcf or .file and a matching .index.
+        realigned_out : bool
+            Write one realigned BAM named after the first tumor BAM alongside the VCF.
         f1r2_tar_gz : bool
             If to output a file for F1R2 metrics (for orientation model).
         index_off : bool
@@ -706,9 +902,13 @@ class GATK(External):
             Partial or full Element tag override.
         out : OutType | None
             Output specification override. Defaults to the directory of the
-            tumor BAM file and extension ``vcf.gz``.
+            tumor BAM file and extension ``vcf.gz``. Force calling and realignment
+            use a per-call subdirectory unless a folder is explicitly supplied.
         par : ParType | None
-            Additional GATK parameters (e.g., Par()).
+            Use disable_read_filter="NotDuplicateReadFilter" to include duplicates.
+            Supports max_reads_per_alignment_start
+            (50, zero disables downsampling) and pcr_indel_model (CONSERVATIVE,
+            HOSTILE, AGGRESSIVE or NONE).
         cfg : CfgType | None
             Configuration for running the command.
 
@@ -728,7 +928,7 @@ class GATK(External):
         def validate_input(marked_tumor):
             if marked_tumor is None:
                 return marked_tumor
-            if isinstance(marked_tumor, Element):
+            if isinstance(marked_tumor, (Element, Source)):
                 marked_tumor = {marked_tumor.tag.root: marked_tumor}
             elif isinstance(marked_tumor, Mapping):
                 for element in marked_tumor.values():
@@ -771,7 +971,7 @@ class GATK(External):
             missing_indexes = sorted(required_index_names - set(indexes))
             if missing_indexes:
                 raise ValueError(
-                    "BAM index Elements are missing for samples: " f"{missing_indexes}."
+                    f"BAM index Elements are missing for samples: {missing_indexes}."
                 )
             selected_indexes = tuple(
                 indexes[name] for name in sorted(required_index_names)
@@ -797,13 +997,35 @@ class GATK(External):
             omics=marked_tumor[root].tag.omics if marked_tumor else None,
         ).resolve(tag)
 
+        allele_path = None
+        if alleles is not None:
+            allele_path, allele_index = self._allele_files(alleles)
+            inputs += (allele_path.resolve(), allele_index.resolve())
+            pres += (alleles,)
+        tumor_str = ",".join(m.tag.default_name for m in marked_tumor.values())
+        key = Element.generate_key(
+            resolved_tag,
+            self.version_name,
+            "Mutect2",
+            on=f"{tumor_str}{suffix}",
+            normal_samples=tuple(input_bams_normal) if input_bams_normal else None,
+            realigned_out=realigned_out or None,
+            allele_path=allele_path,
+            alleles=alleles.key if alleles is not None else None,
+        )
+        folder = marked_tumor[root].bam.parent
+        if alleles is not None or realigned_out:
+            # Distinct keys must also own distinct VCF, stats and BAM paths.
+            folder = folder / f"mutect2-{stable_hash(key)[:16]}"
         resolved_out = OutSpec.from_tag(resolved_tag).resolve(
-            OutSpec(folder=marked_tumor[root].bam.parent, ext="vcf.gz"), out
+            OutSpec(folder=folder, ext="vcf.gz"), out
         )
         output = resolved_out.file
-        output_index = output.with_suffix(output.suffix + ".tbi")
+        output_index = self._vcf_index(output)
         f1r2 = output.with_suffix(".f1r2.tar.gz") if f1r2_tar_gz else None
         runner = self.mutect2_bam(
+            alleles=allele_path,
+            realigned_out=realigned_out,
             reference=reference.fasta,
             input_bams_tumor=input_bams_tumor,
             output_vcf=output,
@@ -825,10 +1047,6 @@ class GATK(External):
             cfg=cfg,
         )
         determinants = self.signature_determinants(par, "Mutect2")
-        tumor_str = ",".join([m.tag.default_name for m in marked_tumor.values()])
-        key = Element.generate_key(
-            resolved_tag, self.version_name, "Mutect2", on=f"{tumor_str}{suffix}"
-        )
         pres += tuple(
             x
             for x in [targets_padded, germline_resource, panel_of_normals]
@@ -838,10 +1056,14 @@ class GATK(External):
         artifacts = artifacts.with_extra(
             "stats", output.with_suffix(output.suffix + ".stats")
         )
+        if realigned_out:
+            artifacts = artifacts.with_extra("realigned_bam", self._realigned_bam(output, input_bams_tumor[root]))
         if f1r2:
             artifacts = artifacts.with_extra("f1r2", f1r2)
         if not index_off:
-            artifacts = artifacts.with_extra("tbi", output_index)
+            artifacts = artifacts.with_extra("index", output_index)
+            if output_index.suffix == ".tbi":
+                artifacts = artifacts.with_extra("tbi", output_index)
         return Element(
             key,
             runner,
@@ -917,7 +1139,7 @@ class GATK(External):
             ),
             out,
         )
-        determinants = tuple(dict.fromkeys(meta_columns or ()))
+        determinants = ("fragment_percent_v1", *dict.fromkeys(meta_columns or ()))
         key = Element.generate_key(
             resolved_tag,
             self.version_name,
@@ -959,14 +1181,12 @@ class GATK(External):
 
         Supply one VCF per sample. Candidates require block, mutation_id,
         chrom, pos, ref, and alt columns. Matching uses chrom, pos, ref, and
-        each individual ALT allele. Optional called_<sample> columns provide
-        the call flags. Otherwise, matching PASS records are marked as called.
-
-        Counts and depth come from FORMAT/AD. The two matrices contain
-        FORMAT/AF and FORMAT/FRAG_VAF, respectively. The counts table includes
-        both fields as af and frag_vaf, with vaf and vaf_percent derived from AF.
-        Absent alleles receive zeros. Missing fields on matching records are
-        written as empty values.
+        each individual ALT allele. Filtered calls retain their measurements.
+        called_by_mutect reflects PASS. Optional called_<sample> flags are
+        reported separately as historical_call. Read counts use AD. Both
+        matrices and counts use percentages. af_percent is Mutect2 AF and
+        vaf_percent is pre-split FRAG_VAF (ALT FAD / total FAD). Missing
+        measurements and undefined fragment frequencies are blank.
 
         Parameters
         ----------
@@ -1007,20 +1227,20 @@ class GATK(External):
         def call() -> None:
             allele_columns = ["chrom", "pos", "ref", "alt"]
             variant_columns = ["block", "mutation_id", *allele_columns]
-            depth_columns = [
+            count_columns = [
+                "sample",
                 "called_by_mutect",
+                "mutect_filter",
+                "historical_call",
                 "ref_count",
                 "alt_count",
                 "other_count",
-            ]
-            fraction_columns = ["af", "frag_vaf"]
-            count_columns = [
-                "sample",
-                *depth_columns,
                 "depth",
-                "vaf",
+                "ref_fragment_count",
+                "alt_fragment_count",
+                "fragment_depth",
+                "af_percent",
                 "vaf_percent",
-                *fraction_columns,
             ]
             collisions = set(metadata).intersection(count_columns)
             if collisions:
@@ -1064,25 +1284,14 @@ class GATK(External):
                 sample_counts = candidates[output_columns].copy()
                 sample_counts["sample"] = sample
                 called_column = f"called_{sample}"
-                rows = [
-                    observations.get(key, (False, 0, 0, 0, 0.0, 0.0))
-                    for key in candidate_keys
-                ]
-                metrics = pd.DataFrame(rows, columns=depth_columns + fraction_columns)
+                metrics = pd.DataFrame(
+                    [observations.get(key, {}) for key in candidate_keys],
+                    columns=count_columns[1:],
+                ).convert_dtypes()
                 if called_column in candidates:
-                    metrics["called_by_mutect"] = candidates[called_column].fillna(
-                        False
-                    )
-                metrics["depth"] = (
-                    metrics["ref_count"] + metrics["alt_count"] + metrics["other_count"]
-                )
-                metrics["vaf"] = metrics["af"]
-                metrics["vaf_percent"] = metrics["af"] * 100
-                matrix[sample] = metrics["af"]
-                frag_matrix[sample] = metrics["frag_vaf"]
-                frag_matrix[sample] = metrics["frag_vaf percent"] = (
-                    metrics["frag_vaf"] * 100
-                )
+                    metrics["historical_call"] = candidates[called_column]
+                matrix[sample] = metrics["af_percent"]
+                frag_matrix[sample] = metrics["vaf_percent"]
                 counts.append(
                     sample_counts.join(metrics)[output_columns + count_columns]
                 )
@@ -1248,7 +1457,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "GetPileupSummaries")
         pres = (mapped,)
         if isinstance(known_variants, Element):
             pres += (known_variants,)
@@ -1404,7 +1613,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "CalculateContamination")
         pres = [tumor_pileup]
         inputs = [tumor_table]
         if normal_pileup:
@@ -1470,7 +1679,8 @@ class GATK(External):
             If True, do not create an index for the output VCF file. By default,
             an index will be created.
         par : ParType | None
-            Additional GATK parameters (e.g., Par()).
+            Supports unique_alt_read_count (0), min_median_read_position (1),
+            min_median_base_quality (20) and min_median_mapping_quality (-1, the GATK 4.7 default).
         cfg : CfgType | None
             Configuration for running the command.
 
@@ -1502,8 +1712,13 @@ class GATK(External):
         ]
         if contamination:
             arguments.extend(["--contamination-table", self.strabs(contamination)])
-        if orientation:
-            arguments.extend(["--ob-priors", self.strabs(orientation)])
+        if orientation is not None:
+            warnings.warn(
+                "orientation models are discouraged for amplicon sequencing. "
+                "Did you do an AmpliconSeq?",
+                stacklevel=3,
+            )
+            arguments.extend(["--orientation-bias-artifact-priors", self.strabs(orientation)])
         if tumor_segmentation:
             arguments.extend(["--tumor-segmentation", self.strabs(tumor_segmentation)])
         if stats:
@@ -1515,7 +1730,7 @@ class GATK(External):
             in_paths.append(orientation)
         if tumor_segmentation:
             in_paths.append(tumor_segmentation)
-        post = self.index_feature_file(output_vcf, par, cfg) if not index_off else None
+        post = self.index_feature_file(output_vcf, cfg=cfg) if not index_off else None
         return arguments, subcommand, in_paths, [output_vcf], None, None, post
 
     @element
@@ -1532,7 +1747,7 @@ class GATK(External):
         index_off: bool = False,
         par: ParType | None = None,
         cfg: CfgType | None = None,
-    ) -> VcfElement:
+    ) -> Element:
         """High-level function for filtering Mutect2 calls.
 
         Creates an Element that applies GATK filtering to Mutect2 VCF output.
@@ -1556,7 +1771,8 @@ class GATK(External):
             If True, do not create an index for the output VCF file. By default,
             an index will be created.
         par : ParType | None
-            Additional GATK parameters (e.g., Par()).
+            Supports unique_alt_read_count (0), min_median_read_position (1),
+            min_median_base_quality (20) and min_median_mapping_quality (-1, the GATK 4.7 default).
         cfg : CfgType | None
             Configuration for running the command.
 
@@ -1592,7 +1808,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "FilterMutectCalls")
         pres = [mutect_element]
         inputs = [input_vcf]
         if contamination:
@@ -1617,13 +1833,16 @@ class GATK(External):
             orientation=ori,
             segmentation=seg,
         )
+        artifacts = ArtifactSet(output_vcf, primary_name="vcf")
+        if not index_off:
+            artifacts = artifacts.with_extra("index", self._vcf_index(output_vcf))
         return Element(
             key,
             runner,
             tag=resolved_tag,
             determinants=determinants,
             inputs=tuple(inputs),
-            artifacts=ArtifactSet(output_vcf, primary_name="vcf"),
+            artifacts=artifacts,
             pres=tuple(pres),
         )
 
@@ -1807,7 +2026,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "BaseRecalibrator")
         key = Element.generate_key(
             resolved_tag, self.version_name, "BaseRecalibrator", first=first_bam.stem
         )
@@ -1977,7 +2196,7 @@ class GATK(External):
             artifacts = artifacts.with_extra(
                 "bai", output.with_suffix(output.suffix + ".bai")
             )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "ApplyBQSR")
         key = Element.generate_key(
             resolved_tag,
             self.version_name,
@@ -2234,7 +2453,7 @@ class GATK(External):
             par=par_pon,
             cfg=pick_spec(cfg, "pon"),
         )
-        determinants = self.signature_determinants(par_pon)
+        determinants = self.signature_determinants(par_pon, "CreateSomaticPanelOfNormals")
         key = Element.generate_key(
             resolved_tag,
             self.version_name,
@@ -2359,7 +2578,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "CreateSequenceDictionary")
         key = Element.generate_key(
             resolved_tag,
             self.version_name,
@@ -2506,7 +2725,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "BedToIntervalList")
         pres = [bed_element]
         pres.append(sequence_dict)
         key = Element.generate_key(
@@ -2651,7 +2870,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "CollectAlignmentSummaryMetrics")
         key = Element.generate_key(
             resolved_tag, self.version_name, "CollectAlignmentSummaryMetrics"
         )
@@ -2796,7 +3015,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "CollectInsertSizeMetrics")
         key = Element.generate_key(
             resolved_tag, self.version_name, "CollectInsertSizeMetrics"
         )
@@ -2977,7 +3196,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "CollectHsMetrics")
         pres: list[Element] = [mapped]
         if isinstance(baits, Element):
             pres.append(baits)
@@ -3069,7 +3288,7 @@ class GATK(External):
         )
         output_index = resolved_out.file
         runner = self.index_feature_file(input_path, par, cfg)
-        determinants = self.signature_determinants(par)
+        determinants = self.signature_determinants(par, "IndexFeatureFile")
         key = Element.generate_key(
             resolved_tag, self.version_name, "IndexFeatureFile", input=input_path.stem
         )
@@ -3199,7 +3418,7 @@ class GATK(External):
             # str(min_mapping_quality),
             # "--min-base-quality",
             # str(min_base_quality),
-            "-summary",
+            "--summary",
             self.strabs(output_summary),
             "-O",
             self.strabs(output_bed),
@@ -3319,7 +3538,7 @@ class GATK(External):
             par=par,
             cfg=cfg,
         )
-        determinants = self.signature_determinants(par, subroutine="CallableLoci")
+        determinants = self.signature_determinants(par, "CallableLoci")
         targ = {Path(target_bed).stem} if target_bed else None
         key = Element.generate_key(
             resolved_tag, self.version_name, "CallableLoci", targets=targ

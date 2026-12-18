@@ -1639,9 +1639,7 @@ class FastqConcat(Element):
         elif name.endswith("_1"):
             mate_name = f"{name[:-2]}_2"
         else:
-            raise ValueError(
-                f"Could not derive R2 filename from R1 filename: {r1}"
-            )
+            raise ValueError(f"Could not derive R2 filename from R1 filename: {r1}")
         return r1.with_name(mate_name)
 
     def _sorted_r1_files(self, files_to_concat: Mapping[str, list[Path]]) -> list[Path]:
@@ -1687,9 +1685,7 @@ class FastqConcat(Element):
     def setup_normalization(self, prefix: str):
         files_to_concat = self.selector.select(prefix)
         if not files_to_concat:
-            raise FileNotFoundError(
-                f"No files found for sample '{self.library_name}'"
-            )
+            raise FileNotFoundError(f"No files found for sample '{self.library_name}'")
 
         r1_files = self._sorted_r1_files(files_to_concat)
         r2_files = self._ordered_r2_for_r1(r1_files)

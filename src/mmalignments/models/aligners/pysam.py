@@ -546,6 +546,7 @@ class Pysam:
                     f"Counts table {counts_path} is missing columns: "
                     f"{missing_columns}."
                 )
+            vaf_label = "Fragment VAF (%)" if "fragment_depth" in frame else "VAF (%)"
             if frame.empty:
                 figure = go.Figure()
                 figure.add_annotation(
@@ -570,20 +571,24 @@ class Pysam:
                             "alt_count",
                             "other_count",
                             "depth",
+                            "alt_fragment_count",
+                            "fragment_depth",
+                            "af_percent",
+                            "mutect_filter",
                             "called_by_mutect",
                         )
                         if column in frame.columns
                     ],
                     labels={
                         "mutation_id": "Mutation",
-                        "vaf_percent": "VAF (%)",
+                        "vaf_percent": vaf_label,
                         "sample": "Sample",
                     },
                     title=f"Block {block}: mutation frequencies across samples",
                 )
             figure.update_layout(
                 xaxis_title="Mutation (chromosome:position:REF>ALT)",
-                yaxis_title="VAF (%)",
+                yaxis_title=vaf_label,
                 yaxis_range=[0, 100],
                 legend_title="Sample",
             )

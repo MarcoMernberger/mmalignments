@@ -31,3 +31,6 @@ dist/
 
 # Sphinx
 docs/_build/
+
+#prevent readd templates
+/templates/uv.lock

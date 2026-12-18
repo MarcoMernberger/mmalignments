@@ -1,99 +1,452 @@
 {
-  "CreateSomaticPanelOfNormals": {
-    "_thread_spec": {
-      "flag": null,
-      "max_threads": null,
-      "fraction": 1.0,
-      "multi": false
-    },
-    "variant": {
-      "flag": "-V",
+  "ApplyBQSR": {
+    "bqsr_recal_file": {
+      "flag": "--bqsr-recal-file",
       "dtype": "str",
       "default": null,
-      "required": true,
-      "affects_output": true,
-      "render": "value",
-      "description": "One or more VCF strs containing variants to be included in the panel of normals."
-    },
-    "output": {
-      "flag": "-O",
-      "dtype": "str",
-      "default": null,
-      "required": true,
-      "affects_output": true,
-      "render": "value",
-      "description": "Output VCF str to which the panel of normals should be written."
-    }
-  },
-  "CallableLoci": {
-    "_thread_spec": {
-      "flag": null,
-      "max_threads": null,
-      "fraction": 1.0,
-      "multi": true
+      "dependency": "file",
+      "required": true
     },
     "input": {
-      "flag": "-I",
+      "flag": "--input",
       "dtype": "str",
       "default": null,
+      "dependency": "file",
       "required": true,
-      "affects_output": true,
-      "render": "value",
-      "description": "BAM/SAM/CRAM str containing reads. Must be specified at least once."
+      "repeatable": true
     },
     "output": {
-      "flag": "-O",
+      "flag": "--output",
       "dtype": "str",
       "default": null,
-      "required": true,
-      "affects_output": true,
-      "render": "value",
-      "description": "Output str to which callable loci should be written."
+      "required": true
+    },
+    "add_output_sam_program_record": {
+      "flag": "--add-output-sam-program-record",
+      "dtype": "bool",
+      "default": true
+    },
+    "add_output_vcf_command_line": {
+      "flag": "--add-output-vcf-command-line",
+      "dtype": "bool",
+      "default": true
+    },
+    "allow_missing_read_group": {
+      "flag": "--allow-missing-read-group",
+      "dtype": "bool",
+      "default": false
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "cloud_index_prefetch_buffer": {
+      "flag": "--cloud-index-prefetch-buffer",
+      "dtype": "int",
+      "default": -1
+    },
+    "cloud_prefetch_buffer": {
+      "flag": "--cloud-prefetch-buffer",
+      "dtype": "int",
+      "default": 40
+    },
+    "create_output_bam_index": {
+      "flag": "--create-output-bam-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_bam_md5": {
+      "flag": "--create-output-bam-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "create_output_variant_index": {
+      "flag": "--create-output-variant-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_variant_md5": {
+      "flag": "--create-output-variant-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_bam_index_caching": {
+      "flag": "--disable-bam-index-caching",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_read_filter": {
+      "flag": "--disable-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "disable_sequence_dictionary_validation": {
+      "flag": "--disable-sequence-dictionary-validation",
+      "dtype": "bool",
+      "default": false
+    },
+    "emit_original_quals": {
+      "flag": "--emit-original-quals",
+      "dtype": "bool",
+      "default": false
+    },
+    "exclude_intervals": {
+      "flag": "--exclude-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "repeatable": true
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "gcs_max_retries": {
+      "flag": "--gcs-max-retries",
+      "dtype": "int",
+      "default": 20
+    },
+    "gcs_project_for_requester_pays": {
+      "flag": "--gcs-project-for-requester-pays",
+      "dtype": "str",
+      "default": ""
+    },
+    "global_qscore_prior": {
+      "flag": "--global-qscore-prior",
+      "dtype": "float",
+      "default": -1.0
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "interval_exclusion_padding": {
+      "flag": "--interval-exclusion-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_merging_rule": {
+      "flag": "--interval-merging-rule",
+      "dtype": "str",
+      "default": "ALL"
+    },
+    "interval_padding": {
+      "flag": "--interval-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_set_rule": {
+      "flag": "--interval-set-rule",
+      "dtype": "str",
+      "default": "UNION"
+    },
+    "intervals": {
+      "flag": "--intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "input_aliases": [
+        "targets_padded"
+      ],
+      "repeatable": true
+    },
+    "inverted_read_filter": {
+      "flag": "--inverted-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "lenient": {
+      "flag": "--lenient",
+      "dtype": "bool",
+      "default": false
+    },
+    "max_variants_per_shard": {
+      "flag": "--max-variants-per-shard",
+      "dtype": "int",
+      "default": 0
+    },
+    "output_cram_version": {
+      "flag": "--output-cram-version",
+      "dtype": "str",
+      "default": 3.1
+    },
+    "preserve_qscores_less_than": {
+      "flag": "--preserve-qscores-less-than",
+      "dtype": "int",
+      "default": 6
+    },
+    "quantize_quals": {
+      "flag": "--quantize-quals",
+      "dtype": "int",
+      "default": 0
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "read_filter": {
+      "flag": "--read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "read_index": {
+      "flag": "--read-index",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "input_aliases": [
+        "bam_indices"
+      ],
+      "repeatable": true
+    },
+    "read_validation_stringency": {
+      "flag": "--read-validation-stringency",
+      "dtype": "str",
+      "default": "SILENT"
     },
     "reference": {
-      "flag": "-R",
+      "flag": "--reference",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "seconds_between_progress_updates": {
+      "flag": "--seconds-between-progress-updates",
+      "dtype": "float",
+      "default": 10.0
+    },
+    "sequence_dictionary": {
+      "flag": "--sequence-dictionary",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "sites_only_vcf_output": {
+      "flag": "--sites-only-vcf-output",
+      "dtype": "bool",
+      "default": false
+    },
+    "tmp_dir": {
+      "flag": "--tmp-dir",
+      "dtype": "str",
+      "default": null
+    },
+    "use_jdk_deflater": {
+      "flag": "--use-jdk-deflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "use_jdk_inflater": {
+      "flag": "--use-jdk-inflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "use_original_qualities": {
+      "flag": "--use-original-qualities",
+      "dtype": "bool",
+      "default": false
+    },
+    "verbosity": {
+      "flag": "--verbosity",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_tool_default_read_filters": {
+      "flag": "--disable-tool-default-read-filters",
+      "dtype": "bool",
+      "default": false
+    },
+    "round_down_quantized": {
+      "flag": "--round-down-quantized",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    },
+    "static_quantized_quals": {
+      "flag": "--static-quantized-quals",
+      "dtype": "int",
+      "default": null,
+      "repeatable": true
+    },
+    "ambig_filter_bases": {
+      "flag": "--ambig-filter-bases",
+      "dtype": "int",
+      "default": null
+    },
+    "ambig_filter_frac": {
+      "flag": "--ambig-filter-frac",
+      "dtype": "float",
+      "default": 0.05
+    },
+    "max_clipped_bases": {
+      "flag": "--max-clipped-bases",
+      "dtype": "int",
+      "default": 1000
+    },
+    "read_filter_max_hmer": {
+      "flag": "--read-filter-max-hmer",
+      "dtype": "int",
+      "default": 12
+    },
+    "max_fragment_length": {
+      "flag": "--max-fragment-length",
+      "dtype": "int",
+      "default": 1000000
+    },
+    "min_fragment_length": {
+      "flag": "--min-fragment-length",
+      "dtype": "int",
+      "default": 0
+    },
+    "keep_intervals": {
+      "flag": "--keep-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "required": true,
+      "repeatable": true
+    },
+    "read_filter_expression": {
+      "flag": "--read-filter-expression",
       "dtype": "str",
       "default": null,
       "required": true,
-      "affects_output": true,
-      "render": "value",
-      "description": "Reference sequence str."
+      "repeatable": true
     },
-    "summary": {
-      "flag": "--summary",
+    "library": {
+      "flag": "--library",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Output str to which callable loci summary should be written."
+      "required": true,
+      "repeatable": true
     },
-    "min_depth": {
-      "flag": "--min-depth",
+    "maximum_mapping_quality": {
+      "flag": "--maximum-mapping-quality",
       "dtype": "int",
-      "default": 4,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Minimum depth to consider a locus callable."
+      "default": null
     },
-    "min_mapping_quality": {
-      "flag": "--min-mapping-quality",
+    "minimum_mapping_quality": {
+      "flag": "--minimum-mapping-quality",
       "dtype": "int",
-      "default": 20,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Minimum mapping quality to consider a read."
+      "default": 10
     },
-    "min_base_quality": {
-      "flag": "--min-base-quality",
+    "mate_too_distant_length": {
+      "flag": "--mate-too-distant-length",
       "dtype": "int",
-      "default": 20,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Minimum base quality to consider a read."
+      "default": 1000
+    },
+    "dont_require_soft_clips_both_ends": {
+      "flag": "--dont-require-soft-clips-both-ends",
+      "dtype": "bool",
+      "default": false
+    },
+    "filter_too_short": {
+      "flag": "--filter-too-short",
+      "dtype": "int",
+      "default": 30
+    },
+    "platform_filter_name": {
+      "flag": "--platform-filter-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "black_listed_lanes": {
+      "flag": "--black-listed-lanes",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "read_group_black_list": {
+      "flag": "--read-group-black-list",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_read_group": {
+      "flag": "--keep-read-group",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "max_read_length": {
+      "flag": "--max-read-length",
+      "dtype": "int",
+      "default": null,
+      "required": true
+    },
+    "min_read_length": {
+      "flag": "--min-read-length",
+      "dtype": "int",
+      "default": 1
+    },
+    "read_name": {
+      "flag": "--read-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_reverse_strand_only": {
+      "flag": "--keep-reverse-strand-only",
+      "dtype": "bool",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag": {
+      "flag": "--read-filter-tag",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag_comp": {
+      "flag": "--read-filter-tag-comp",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "read_filter_tag_op": {
+      "flag": "--read-filter-tag-op",
+      "dtype": "str",
+      "default": "EQUAL"
+    },
+    "sample": {
+      "flag": "--sample",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "max_soft_clipped_leading_trailing_ratio": {
+      "flag": "--max-soft-clipped-leading-trailing-ratio",
+      "dtype": "float",
+      "default": null
+    },
+    "max_soft_clipped_ratio": {
+      "flag": "--max-soft-clipped-ratio",
+      "dtype": "float",
+      "default": null
     }
   },
   "BaseRecalibrator": {
@@ -104,1356 +457,3510 @@
       "multi": false
     },
     "input": {
-      "flag": "-I",
+      "flag": "--input",
       "dtype": "str",
       "default": null,
+      "dependency": "file",
       "required": true,
-      "affects_output": false,
-      "render": "value",
+      "repeatable": true,
       "description": "BAM/SAM/CRAM str containing reads. Must be specified at least once."
     },
     "known_sites": {
       "flag": "--known-sites",
       "dtype": "str",
       "default": null,
+      "dependency": "file",
       "required": true,
-      "affects_output": false,
-      "render": "value",
+      "repeatable": true,
       "description": "One or more databases of known polymorphic sites."
     },
     "output": {
-      "flag": "-O",
+      "flag": "--output",
       "dtype": "str",
       "default": null,
       "required": true,
-      "affects_output": true,
-      "render": "value",
       "description": "Output recalibration table str to create."
     },
     "reference": {
-      "flag": "-R",
+      "flag": "--reference",
       "dtype": "str",
       "default": null,
+      "dependency": "file",
       "required": true,
-      "affects_output": false,
-      "render": "value",
       "description": "Reference sequence str."
     },
     "add_output_sam_program_record": {
       "flag": "--add-output-sam-program-record",
       "dtype": "bool",
       "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "If true, adds a PG tag to created SAM/BAM/CRAM strs."
     },
     "add_output_vcf_command_line": {
       "flag": "--add-output-vcf-command-line",
       "dtype": "bool",
       "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "If true, adds a command line header line to created VCF strs."
     },
-    "arguments_str": {
-      "flag": "--arguments_str",
+    "arguments_file": {
+      "flag": "--arguments_file",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "dependency": "file",
+      "repeatable": true,
       "description": "Read one or more arguments strs and add them to the command line."
     },
     "binary_tag_name": {
       "flag": "--binary-tag-name",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "The binary tag covariate name if using it."
     },
     "bqsr_baq_gap_open_penalty": {
       "flag": "--bqsr-baq-gap-open-penalty",
       "dtype": "float",
       "default": 40.0,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "BQSR BAQ gap open penalty (Phred-scaled)."
     },
     "cloud_index_prefetch_buffer": {
-      "flag": "-CIPB",
+      "flag": "--cloud-index-prefetch-buffer",
       "dtype": "int",
       "default": -1,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Size of the cloud‑only prefetch buffer (MB; 0 to disable)."
     },
     "cloud_prefetch_buffer": {
-      "flag": "-CPB",
+      "flag": "--cloud-prefetch-buffer",
       "dtype": "int",
       "default": 40,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Size of the cloud‑only prefetch buffer (MB; 0 to disable)."
     },
+    "compute_indel_bqsr_tables": {
+      "flag": "--compute-indel-bqsr-tables",
+      "dtype": "bool",
+      "default": false
+    },
     "create_output_bam_index": {
-      "flag": "-OBI",
+      "flag": "--create-output-bam-index",
       "dtype": "bool",
       "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Create a BAM/CRAM index when writing coordinate‑sorted output."
     },
     "create_output_bam_md5": {
-      "flag": "-OBM",
+      "flag": "--create-output-bam-md5",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Create an MD5 digest for any BAM/SAM/CRAM str created."
     },
     "create_output_variant_index": {
-      "flag": "-OVI",
+      "flag": "--create-output-variant-index",
       "dtype": "bool",
       "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Create a VCF index when writing coordinate‑sorted VCF output."
     },
     "create_output_variant_md5": {
-      "flag": "-OVM",
+      "flag": "--create-output-variant-md5",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Create an MD5 digest for any VCF str created."
     },
     "default_base_qualities": {
       "flag": "--default-base-qualities",
       "dtype": "int",
       "default": -1,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Assign a default base quality."
+    },
+    "default_platform": {
+      "flag": "--default-platform",
+      "dtype": "str",
+      "default": null
     },
     "deletions_default_quality": {
       "flag": "--deletions-default-quality",
       "dtype": "int",
       "default": 45,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Default quality for the base deletions covariate."
     },
     "disable_bam_index_caching": {
-      "flag": "-DBIC",
+      "flag": "--disable-bam-index-caching",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Don't cache BAM indexes (reduces memory)."
     },
     "disable_read_filter": {
-      "flag": "-DF",
+      "flag": "--disable-read-filter",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "repeatable": true,
       "description": "Read filters to be disabled before analysis; may be given multiple times."
     },
     "disable_sequence_dictionary_validation": {
       "flag": "--disable-sequence-dictionary-validation",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Do not check sequence dictionaries for compatibility."
     },
+    "enable_baq": {
+      "flag": "--enable-baq",
+      "dtype": "bool",
+      "default": false
+    },
     "exclude_intervals": {
-      "flag": "-XL",
+      "flag": "--exclude-intervals",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "dependency": "interval",
+      "repeatable": true,
       "description": "Genomic intervals to exclude; may be specified multiple times."
     },
-    "gatk_config_str": {
-      "flag": "--gatk-config-str",
+    "force_platform": {
+      "flag": "--force-platform",
+      "dtype": "str",
+      "default": null
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "dependency": "file",
       "description": "A configuration str to use with GATK."
     },
     "gcs_max_retries": {
-      "flag": "-gcs-retries",
+      "flag": "--gcs-max-retries",
       "dtype": "int",
       "default": 20,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "GCS bucket retry count."
     },
     "gcs_project_for_requester_pays": {
       "flag": "--gcs-project-for-requester-pays",
       "dtype": "str",
-      "default": ".",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "default": "",
       "description": "Project to bill when accessing requester‑pays buckets."
     },
     "help": {
-      "flag": "-h",
+      "flag": "--help",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display help message."
     },
     "indels_context_size": {
-      "flag": "-ics",
+      "flag": "--indels-context-size",
       "dtype": "int",
       "default": 3,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "k‑mer context size for insertions/deletions covariates."
     },
     "insertions_default_quality": {
       "flag": "--insertions-default-quality",
       "dtype": "int",
       "default": 45,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Default quality for the base insertions covariate."
     },
     "interval_exclusion_padding": {
-      "flag": "-ixp",
+      "flag": "--interval-exclusion-padding",
       "dtype": "int",
       "default": 0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Padding (bp) to add to each excluded interval."
     },
     "interval_merging_rule": {
-      "flag": "-imr",
+      "flag": "--interval-merging-rule",
       "dtype": "str",
       "default": "ALL",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Rule for merging abutting intervals."
     },
     "interval_padding": {
-      "flag": "-ip",
+      "flag": "--interval-padding",
       "dtype": "int",
       "default": 0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Padding (bp) to add to each included interval."
     },
     "interval_set_rule": {
-      "flag": "-isr",
+      "flag": "--interval-set-rule",
       "dtype": "str",
       "default": "UNION",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Set merging approach for combining interval inputs."
     },
     "intervals": {
-      "flag": "-L",
+      "flag": "--intervals",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "dependency": "interval",
+      "input_aliases": [
+        "targets_padded"
+      ],
+      "repeatable": true,
       "description": "Genomic intervals over which to operate; may be repeated."
     },
     "inverted_read_filter": {
-      "flag": "-XRF",
+      "flag": "--inverted-read-filter",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "repeatable": true,
       "description": "Inverted read filters; may be given multiple times."
     },
     "lenient": {
-      "flag": "-LE",
+      "flag": "--lenient",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Lenient processing of VCF strs."
     },
     "low_quality_tail": {
       "flag": "--low-quality-tail",
       "dtype": "int",
       "default": 2,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Minimum quality for bases in the tail of reads."
     },
     "max_variants_per_shard": {
       "flag": "--max-variants-per-shard",
       "dtype": "int",
       "default": 0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Partition VCF output into shards of this many records."
     },
     "maximum_cycle_value": {
-      "flag": "-max-cycle",
+      "flag": "--maximum-cycle-value",
       "dtype": "int",
       "default": 500,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Maximum cycle value permitted for the Cycle covariate."
     },
     "mismatches_context_size": {
-      "flag": "-mcs",
+      "flag": "--mismatches-context-size",
       "dtype": "int",
       "default": 2,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "k‑mer context size for mismatch covariate."
     },
     "mismatches_default_quality": {
       "flag": "--mismatches-default-quality",
       "dtype": "int",
       "default": -1,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Default quality for mismatch covariate."
+    },
+    "output_cram_version": {
+      "flag": "--output-cram-version",
+      "dtype": "str",
+      "default": 3.1
     },
     "preserve_qscores_less_than": {
       "flag": "--preserve-qscores-less-than",
       "dtype": "int",
       "default": 6,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Do not recalibrate bases with quality scores less than this."
     },
     "quantizing_levels": {
       "flag": "--quantizing-levels",
       "dtype": "int",
       "default": 16,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Number of distinct quality scores in the quantized output."
     },
     "QUIET": {
       "flag": "--QUIET",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Suppress job‑summary info on stderr."
     },
     "read_filter": {
-      "flag": "-RF",
+      "flag": "--read-filter",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "repeatable": true,
       "description": "Read filters to apply; may be specified multiple times."
     },
     "read_index": {
       "flag": "--read-index",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "dependency": "file",
+      "input_aliases": [
+        "bam_indices"
+      ],
+      "repeatable": true,
       "description": "Indices for read inputs; must be given in same order as inputs."
     },
     "read_validation_stringency": {
-      "flag": "-VS",
+      "flag": "--read-validation-stringency",
       "dtype": "str",
       "default": "SILENT",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Validation stringency for all SAM/BAM/CRAM/SRA strs."
     },
     "seconds_between_progress_updates": {
       "flag": "--seconds-between-progress-updates",
       "dtype": "float",
       "default": 10.0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Output traversal statistics every N seconds."
     },
     "sequence_dictionary": {
       "flag": "--sequence-dictionary",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "dependency": "file",
       "description": "Use the given sequence dictionary as the master dictionary."
     },
     "sites_only_vcf_output": {
       "flag": "--sites-only-vcf-output",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Do not emit genotype fields when writing VCF output."
     },
     "tmp_dir": {
       "flag": "--tmp-dir",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Temporary directory to use."
     },
     "use_jdk_deflater": {
-      "flag": "-jdk-deflater",
+      "flag": "--use-jdk-deflater",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Use the JdkDeflater instead of IntelDeflater."
     },
     "use_jdk_inflater": {
-      "flag": "-jdk-inflater",
+      "flag": "--use-jdk-inflater",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Use the JdkInflater instead of IntelInflater."
     },
     "use_original_qualities": {
-      "flag": "-OQ",
+      "flag": "--use-original-qualities",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Use base quality scores from the OQ tag."
     },
     "verbosity": {
       "flag": "--verbosity",
       "dtype": "str",
       "default": "INFO",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Control verbosity of logging."
     },
     "version": {
       "flag": "--version",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display the version number for this tool."
     },
     "disable_tool_default_read_filters": {
       "flag": "--disable-tool-default-read-filters",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Disable all tool default read filters."
     },
     "showHidden": {
       "flag": "--showHidden",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display hidden arguments."
+    },
+    "ambig_filter_bases": {
+      "flag": "--ambig-filter-bases",
+      "dtype": "int",
+      "default": null
+    },
+    "ambig_filter_frac": {
+      "flag": "--ambig-filter-frac",
+      "dtype": "float",
+      "default": 0.05
+    },
+    "max_clipped_bases": {
+      "flag": "--max-clipped-bases",
+      "dtype": "int",
+      "default": 1000
+    },
+    "read_filter_max_hmer": {
+      "flag": "--read-filter-max-hmer",
+      "dtype": "int",
+      "default": 12
+    },
+    "max_fragment_length": {
+      "flag": "--max-fragment-length",
+      "dtype": "int",
+      "default": 1000000
+    },
+    "min_fragment_length": {
+      "flag": "--min-fragment-length",
+      "dtype": "int",
+      "default": 0
+    },
+    "keep_intervals": {
+      "flag": "--keep-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "required": true,
+      "repeatable": true
+    },
+    "read_filter_expression": {
+      "flag": "--read-filter-expression",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "library": {
+      "flag": "--library",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "maximum_mapping_quality": {
+      "flag": "--maximum-mapping-quality",
+      "dtype": "int",
+      "default": null
+    },
+    "minimum_mapping_quality": {
+      "flag": "--minimum-mapping-quality",
+      "dtype": "int",
+      "default": 10
+    },
+    "mate_too_distant_length": {
+      "flag": "--mate-too-distant-length",
+      "dtype": "int",
+      "default": 1000
+    },
+    "dont_require_soft_clips_both_ends": {
+      "flag": "--dont-require-soft-clips-both-ends",
+      "dtype": "bool",
+      "default": false
+    },
+    "filter_too_short": {
+      "flag": "--filter-too-short",
+      "dtype": "int",
+      "default": 30
+    },
+    "platform_filter_name": {
+      "flag": "--platform-filter-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "black_listed_lanes": {
+      "flag": "--black-listed-lanes",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "read_group_black_list": {
+      "flag": "--read-group-black-list",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_read_group": {
+      "flag": "--keep-read-group",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "max_read_length": {
+      "flag": "--max-read-length",
+      "dtype": "int",
+      "default": null,
+      "required": true
+    },
+    "min_read_length": {
+      "flag": "--min-read-length",
+      "dtype": "int",
+      "default": 1
+    },
+    "read_name": {
+      "flag": "--read-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_reverse_strand_only": {
+      "flag": "--keep-reverse-strand-only",
+      "dtype": "bool",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag": {
+      "flag": "--read-filter-tag",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag_comp": {
+      "flag": "--read-filter-tag-comp",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "read_filter_tag_op": {
+      "flag": "--read-filter-tag-op",
+      "dtype": "str",
+      "default": "EQUAL"
+    },
+    "sample": {
+      "flag": "--sample",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "max_soft_clipped_leading_trailing_ratio": {
+      "flag": "--max-soft-clipped-leading-trailing-ratio",
+      "dtype": "float",
+      "default": null
+    },
+    "max_soft_clipped_ratio": {
+      "flag": "--max-soft-clipped-ratio",
+      "dtype": "float",
+      "default": null
     }
   },
-  "Mutect2": {
-    "_thread_spec": {
-      "flag": "native_pair_hmm_threads",
-      "max_threads": null,
-      "fraction": 1,
-      "multi": true,
-      "required": false,
-      "affects_output": false,
-      "description": "Mutect2 does not expose a global thread flag.",
-      "render": "value"
-    },
-    "input": {
-      "flag": "-I",
+  "BedToIntervalList": {
+    "INPUT": {
+      "flag": "--INPUT",
       "dtype": "str",
       "default": null,
-      "required": true,
-      "affects_output": false,
-      "render": "value",
-      "description": "BAM/SAM/CRAM str containing reads; may be given multiple times."
+      "dependency": "file",
+      "required": true
     },
-    "output": {
-      "flag": "-O",
+    "OUTPUT": {
+      "flag": "--OUTPUT",
       "dtype": "str",
       "default": null,
-      "required": true,
-      "affects_output": true,
-      "render": "value",
-      "description": "str to which variants should be written."
+      "required": true
     },
-    "reference": {
-      "flag": "-R",
+    "SEQUENCE_DICTIONARY": {
+      "flag": "--SEQUENCE_DICTIONARY",
       "dtype": "str",
       "default": null,
-      "required": true,
-      "affects_output": false,
-      "render": "value",
-      "description": "Reference sequence str."
+      "dependency": "file",
+      "required": true
     },
-    "add_output_sam_program_record": {
-      "flag": "--add-output-sam-program-record",
-      "dtype": "bool",
-      "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
-      "description": "Adds a PG tag to created SAM/BAM/CRAM strs."
-    },
-    "add_output_vcf_command_line": {
-      "flag": "--add-output-vcf-command-line",
-      "dtype": "bool",
-      "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
-      "description": "Adds a command line header line to created VCF strs."
-    },
-    "af_of_alleles_not_in_resource": {
-      "flag": "--default-af",
-      "dtype": "float",
-      "default": -1.0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Population allele fraction for alleles not in germline resource."
-    },
-    "alleles": {
-      "flag": "--alleles",
+    "arguments_file": {
+      "flag": "--arguments_file",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Set of alleles to force-call regardless of evidence."
+      "dependency": "file",
+      "repeatable": true
     },
-    "annotation": {
-      "flag": "-A",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Specific annotations to add to variant calls; repeatable."
-    },
-    "annotation_group": {
-      "flag": "-G",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Group of annotations to apply; repeatable."
-    },
-    "annotations_to_exclude": {
-      "flag": "-AX",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Annotations to exclude from variant calls; repeatable."
-    },
-    "arguments_str": {
-      "flag": "--arguments_str",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Read argument str(s) and add to command line."
-    },
-    "assembly_region_out": {
-      "flag": "--assembly-region-out",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Output the assembly region to this IGV formatted str."
-    },
-    "assembly_region_padding": {
-      "flag": "--assembly-region-padding",
+    "COMPRESSION_LEVEL": {
+      "flag": "--COMPRESSION_LEVEL",
       "dtype": "int",
-      "default": 100,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Padding around each assembly region (bases)."
+      "default": 2
     },
-    "base_quality_score_threshold": {
-      "flag": "--base-quality-score-threshold",
-      "dtype": "int",
-      "default": 18,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Bases below this quality will be reduced to minimum."
-    },
-    "callable_depth": {
-      "flag": "--callable-depth",
-      "dtype": "int",
-      "default": 10,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Minimum depth to be considered callable for Mutect stats."
-    },
-    "cloud_index_prefetch_buffer": {
-      "flag": "-CIPB",
-      "dtype": "int",
-      "default": -1,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Size of cloud‑only prefetch buffer (MB; 0 to disable)."
-    },
-    "cloud_prefetch_buffer": {
-      "flag": "-CPB",
-      "dtype": "int",
-      "default": 40,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Size of cloud‑only prefetch buffer (MB; 0 to disable)."
-    },
-    "create_output_bam_index": {
-      "flag": "-OBI",
+    "CREATE_INDEX": {
+      "flag": "--CREATE_INDEX",
       "dtype": "bool",
-      "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
-      "description": "Create a BAM/CRAM index when writing coordinate‑sorted output."
+      "default": false
     },
-    "create_output_bam_md5": {
-      "flag": "-OBM",
+    "CREATE_MD5_FILE": {
+      "flag": "--CREATE_MD5_FILE",
       "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
-      "description": "Create an MD5 digest for any BAM/SAM/CRAM str created."
+      "default": false
     },
-    "create_output_variant_index": {
-      "flag": "-OVI",
+    "DROP_MISSING_CONTIGS": {
+      "flag": "--DROP_MISSING_CONTIGS",
       "dtype": "bool",
-      "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
-      "description": "Create a VCF index when writing coordinate‑sorted VCF output."
-    },
-    "create_output_variant_md5": {
-      "flag": "-OVM",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
-      "description": "Create an MD5 digest for any VCF str created."
-    },
-    "disable_bam_index_caching": {
-      "flag": "-DBIC",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Don't cache BAM indexes."
-    },
-    "disable_read_filter": {
-      "flag": "-DF",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Read filters to be disabled; repeatable."
-    },
-    "disable_sequence_dictionary_validation": {
-      "flag": "--disable-sequence-dictionary-validation",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Skip sequence dictionary compatibility checks."
-    },
-    "dont_use_dragstr_pair_hmm_scores": {
-      "flag": "--dont-use-dragstr-pair-hmm-scores",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Disable DRAGstr pair‑hmm score even when dragstr‑params‑path provided."
-    },
-    "dont_use_soft_clipped_bases": {
-      "flag": "--dont-use-soft-clipped-bases",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Do not analyze soft‑clipped bases in the reads."
-    },
-    "downsampling_stride": {
-      "flag": "-stride",
-      "dtype": "int",
-      "default": 1,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Downsample a pool of reads starting within a range of bases."
-    },
-    "dragstr_het_hom_ratio": {
-      "flag": "--dragstr-het-hom-ratio",
-      "dtype": "int",
-      "default": 2,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Het to hom prior ratio used with DRAGstr."
-    },
-    "dragstr_params_path": {
-      "flag": "--dragstr-params-path",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Location of DRAGstr model parameters for STR error correction."
-    },
-    "enable_dynamic_read_disqualification_for_genotyping": {
-      "flag": "--enable-dynamic-read-disqualification-for-genotyping",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Enable less strict read disqualification for low base quality reads."
-    },
-    "exclude_intervals": {
-      "flag": "-XL",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Genomic intervals to exclude; repeatable."
-    },
-    "f1r2_max_depth": {
-      "flag": "--f1r2-max-depth",
-      "dtype": "int",
-      "default": 200,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Sites with depth higher than this value will be grouped."
-    },
-    "f1r2_median_mq": {
-      "flag": "--f1r2-median-mq",
-      "dtype": "int",
-      "default": 50,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Skip sites with median mapping quality below this value."
-    },
-    "f1r2_min_bq": {
-      "flag": "--f1r2-min-bq",
-      "dtype": "int",
-      "default": 20,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Exclude bases below this quality from pileup."
-    },
-    "f1r2_tar_gz": {
-      "flag": "--f1r2-tar-gz",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Tar.gz str to collect F1R2 counts."
-    },
-    "flow_order_for_annotations": {
-      "flag": "--flow-order-for-annotations",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Flow order for this annotation; repeatable."
-    },
-    "founder_id": {
-      "flag": "--founder-id",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Samples representing the population founders; repeatable."
-    },
-    "gatk_config_str": {
-      "flag": "--gatk-config-str",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "A configuration str to use with GATK."
-    },
-    "gcs_max_retries": {
-      "flag": "-gcs-retries",
-      "dtype": "int",
-      "default": 20,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "GCS bucket retry count."
-    },
-    "gcs_project_for_requester_pays": {
-      "flag": "--gcs-project-for-requester-pays",
-      "dtype": "str",
-      "default": ".",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Project to bill when accessing requester‑pays buckets."
-    },
-    "genotype_germline_sites": {
-      "flag": "--genotype-germline-sites",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
-      "description": "Call all apparent germline sites (they will be filtered later)."
-    },
-    "genotype_germline_sites_fraction": {
-      "flag": "--genotype-germline-sites-fraction",
-      "dtype": "float",
-      "default": 1.0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Fraction of germline sites to genotype randomly."
-    },
-    "genotype_pon_sites": {
-      "flag": "--genotype-pon-sites",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
-      "description": "Call sites in the PoN even though they will be filtered."
-    },
-    "germline_resource": {
-      "flag": "--germline-resource",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Population VCF of germline sequencing containing allele fractions."
-    },
-    "graph_output": {
-      "flag": "-graph",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Write debug assembly graph information to this str."
+      "default": false
     },
     "help": {
-      "flag": "-h",
+      "flag": "--help",
       "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Display the help message."
+      "default": false
     },
-    "ignore_itr_artifacts": {
-      "flag": "--ignore-itr-artifacts",
+    "KEEP_LENGTH_ZERO_INTERVALS": {
+      "flag": "--KEEP_LENGTH_ZERO_INTERVALS",
       "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Turn off clipping of artifacts near inverted tandem repeats."
+      "default": false
     },
-    "initial_tumor_lod": {
-      "flag": "--init-lod",
-      "dtype": "float",
-      "default": 2.0,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Log10 odds threshold to consider pileup active."
-    },
-    "interval_exclusion_padding": {
-      "flag": "-ixp",
+    "MAX_RECORDS_IN_RAM": {
+      "flag": "--MAX_RECORDS_IN_RAM",
       "dtype": "int",
-      "default": 0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Padding to add to excluded intervals."
-    },
-    "interval_merging_rule": {
-      "flag": "-imr",
-      "dtype": "str",
-      "default": "ALL",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Rule for merging abutting intervals."
-    },
-    "interval_padding": {
-      "flag": "-ip",
-      "dtype": "int",
-      "default": 0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Padding to add to included intervals."
-    },
-    "interval_set_rule": {
-      "flag": "-isr",
-      "dtype": "str",
-      "default": "UNION",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Set merging approach for interval inputs."
-    },
-    "intervals": {
-      "flag": "-L",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Genomic intervals over which to operate; repeatable."
-    },
-    "inverted_read_filter": {
-      "flag": "-XRF",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Inverted read filters; repeatable."
-    },
-    "lenient": {
-      "flag": "-LE",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Lenient processing of VCF strs."
-    },
-    "max_assembly_region_size": {
-      "flag": "--max-assembly-region-size",
-      "dtype": "int",
-      "default": 300,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Maximum size of an assembly region."
-    },
-    "max_population_af": {
-      "flag": "-max-af",
-      "dtype": "float",
-      "default": 0.01,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Maximum population allele frequency in tumor‑only mode."
-    },
-    "max_reads_per_alignment_start": {
-      "flag": "--max-reads-per-alignment-start",
-      "dtype": "int",
-      "default": 50,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Max reads to retain per alignment start; others downsampled."
-    },
-    "max_variants_per_shard": {
-      "flag": "--max-variants-per-shard",
-      "dtype": "int",
-      "default": 0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Partition VCF output into shards."
-    },
-    "min_assembly_region_size": {
-      "flag": "--min-assembly-region-size",
-      "dtype": "int",
-      "default": 50,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Minimum size of an assembly region."
-    },
-    "min_base_quality_score": {
-      "flag": "-mbq",
-      "dtype": "int",
-      "default": 10,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Minimum base quality required for calling."
-    },
-    "mitochondria_mode": {
-      "flag": "--mitochondria-mode",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Mitochondria mode sets emissions and initial LODs to 0."
-    },
-    "native_pair_hmm_threads": {
-      "flag": "--native-pair-hmm-threads",
-      "dtype": "int",
-      "default": 4,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Threads for native pairHMM implementation."
-    },
-    "native_pair_hmm_use_double_precision": {
-      "flag": "--native-pair-hmm-use-double-precision",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Use double precision in native pairHMM (slower)."
-    },
-    "normal_lod": {
-      "flag": "--normal-lod",
-      "dtype": "float",
-      "default": 2.2,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Log10 odds threshold for calling normal variant non‑germline."
-    },
-    "normal_sample": {
-      "flag": "-normal",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "BAM sample name of normal(s); repeatable."
-    },
-    "panel_of_normals": {
-      "flag": "-pon",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "VCF str of sites observed in normal."
-    },
-    "pcr_indel_qual": {
-      "flag": "--pcr-indel-qual",
-      "dtype": "int",
-      "default": 40,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Phred‑scaled PCR indel qual for overlapping fragments."
-    },
-    "pcr_snv_qual": {
-      "flag": "--pcr-snv-qual",
-      "dtype": "int",
-      "default": 40,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Phred‑scaled PCR SNV qual for overlapping fragments."
-    },
-    "pedigree": {
-      "flag": "-ped",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Pedigree str for determining population founders."
-    },
-    "permutect_alt_downsample": {
-      "flag": "--permutect-alt-downsample",
-      "dtype": "int",
-      "default": 20,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Downsample alt reads to this count for Permutect training."
-    },
-    "permutect_non_artifact_ratio": {
-      "flag": "--permutect-non-artifact-ratio",
-      "dtype": "int",
-      "default": 1,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Number of non‑artifact data per artifact datum for Permutect."
-    },
-    "permutect_ref_downsample": {
-      "flag": "--permutect-ref-downsample",
-      "dtype": "int",
-      "default": 10,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Downsample ref reads when generating Permutect dataset."
-    },
-    "permutect_test_dataset": {
-      "flag": "--permutect-test-dataset",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Destination for Permutect test data collection."
-    },
-    "permutect_test_truth": {
-      "flag": "--permutect-test-truth",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "VCF str of known variants for Permutect test data."
-    },
-    "permutect_training_dataset": {
-      "flag": "--permutect-training-dataset",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Destination for Permutect training data collection."
-    },
-    "permutect_training_truth": {
-      "flag": "--permutect-training-truth",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "VCF str of known variants for Permutect training data."
+      "default": 500000
     },
     "QUIET": {
       "flag": "--QUIET",
       "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Suppress job‑summary info on stderr."
+      "default": false
     },
-    "read_filter": {
-      "flag": "-RF",
+    "REFERENCE_SEQUENCE": {
+      "flag": "--REFERENCE_SEQUENCE",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Read filters to apply; repeatable."
+      "dependency": "file"
+    },
+    "SORT": {
+      "flag": "--SORT",
+      "dtype": "bool",
+      "default": true
+    },
+    "TMP_DIR": {
+      "flag": "--TMP_DIR",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "UNIQUE": {
+      "flag": "--UNIQUE",
+      "dtype": "bool",
+      "default": false
+    },
+    "USE_JDK_DEFLATER": {
+      "flag": "--USE_JDK_DEFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "USE_JDK_INFLATER": {
+      "flag": "--USE_JDK_INFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "VALIDATION_STRINGENCY": {
+      "flag": "--VALIDATION_STRINGENCY",
+      "dtype": "str",
+      "default": "STRICT"
+    },
+    "VERBOSITY": {
+      "flag": "--VERBOSITY",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    }
+  },
+  "CalculateContamination": {
+    "input": {
+      "flag": "--input",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true
+    },
+    "output": {
+      "flag": "--output",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "gcs_max_retries": {
+      "flag": "--gcs-max-retries",
+      "dtype": "int",
+      "default": 20
+    },
+    "gcs_project_for_requester_pays": {
+      "flag": "--gcs-project-for-requester-pays",
+      "dtype": "str",
+      "default": ""
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "high_coverage_ratio_threshold": {
+      "flag": "--high-coverage-ratio-threshold",
+      "dtype": "float",
+      "default": 3.0
+    },
+    "low_coverage_ratio_threshold": {
+      "flag": "--low-coverage-ratio-threshold",
+      "dtype": "float",
+      "default": 0.5
+    },
+    "matched_normal": {
+      "flag": "--matched-normal",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "tmp_dir": {
+      "flag": "--tmp-dir",
+      "dtype": "str",
+      "default": null
+    },
+    "tumor_segmentation": {
+      "flag": "--tumor-segmentation",
+      "dtype": "str",
+      "default": null
+    },
+    "use_jdk_deflater": {
+      "flag": "--use-jdk-deflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "use_jdk_inflater": {
+      "flag": "--use-jdk-inflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "verbosity": {
+      "flag": "--verbosity",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    }
+  },
+  "CallableLoci": {
+    "_thread_spec": {
+      "flag": null,
+      "max_threads": null,
+      "fraction": 1.0,
+      "multi": true
+    },
+    "input": {
+      "flag": "--input",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true,
+      "repeatable": true,
+      "description": "BAM/SAM/CRAM str containing reads. Must be specified at least once."
+    },
+    "output": {
+      "flag": "--output",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "description": "Output str to which callable loci should be written."
+    },
+    "reference": {
+      "flag": "--reference",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true,
+      "description": "Reference sequence str."
+    },
+    "summary": {
+      "flag": "--summary",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "description": "Output str to which callable loci summary should be written."
+    },
+    "add_output_sam_program_record": {
+      "flag": "--add-output-sam-program-record",
+      "dtype": "bool",
+      "default": true
+    },
+    "add_output_vcf_command_line": {
+      "flag": "--add-output-vcf-command-line",
+      "dtype": "bool",
+      "default": true
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "cloud_index_prefetch_buffer": {
+      "flag": "--cloud-index-prefetch-buffer",
+      "dtype": "int",
+      "default": -1
+    },
+    "cloud_prefetch_buffer": {
+      "flag": "--cloud-prefetch-buffer",
+      "dtype": "int",
+      "default": 40
+    },
+    "create_output_bam_index": {
+      "flag": "--create-output-bam-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_bam_md5": {
+      "flag": "--create-output-bam-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "create_output_variant_index": {
+      "flag": "--create-output-variant-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_variant_md5": {
+      "flag": "--create-output-variant-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_bam_index_caching": {
+      "flag": "--disable-bam-index-caching",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_read_filter": {
+      "flag": "--disable-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "disable_sequence_dictionary_validation": {
+      "flag": "--disable-sequence-dictionary-validation",
+      "dtype": "bool",
+      "default": false
+    },
+    "exclude_intervals": {
+      "flag": "--exclude-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "repeatable": true
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "gcs_max_retries": {
+      "flag": "--gcs-max-retries",
+      "dtype": "int",
+      "default": 20
+    },
+    "gcs_project_for_requester_pays": {
+      "flag": "--gcs-project-for-requester-pays",
+      "dtype": "str",
+      "default": ""
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "interval_exclusion_padding": {
+      "flag": "--interval-exclusion-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_merging_rule": {
+      "flag": "--interval-merging-rule",
+      "dtype": "str",
+      "default": "ALL"
+    },
+    "interval_padding": {
+      "flag": "--interval-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_set_rule": {
+      "flag": "--interval-set-rule",
+      "dtype": "str",
+      "default": "UNION"
+    },
+    "intervals": {
+      "flag": "--intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "input_aliases": [
+        "targets_padded"
+      ],
+      "repeatable": true
+    },
+    "inverted_read_filter": {
+      "flag": "--inverted-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "lenient": {
+      "flag": "--lenient",
+      "dtype": "bool",
+      "default": false
+    },
+    "max_depth": {
+      "flag": "--max-depth",
+      "dtype": "int",
+      "default": null
+    },
+    "max_depth_per_sample": {
+      "flag": "--max-depth-per-sample",
+      "dtype": "int",
+      "default": 0
+    },
+    "max_fraction_of_reads_with_low_mapq": {
+      "flag": "--max-fraction-of-reads-with-low-mapq",
+      "dtype": "float",
+      "default": 0.1
+    },
+    "max_low_mapq": {
+      "flag": "--max-low-mapq",
+      "dtype": "int",
+      "default": 1
+    },
+    "max_variants_per_shard": {
+      "flag": "--max-variants-per-shard",
+      "dtype": "int",
+      "default": 0
+    },
+    "min_base_quality": {
+      "flag": "--min-base-quality",
+      "dtype": "int",
+      "default": 20,
+      "description": "Minimum base quality to consider a read."
+    },
+    "min_mapping_quality": {
+      "flag": "--min-mapping-quality",
+      "dtype": "int",
+      "default": 10,
+      "description": "Minimum mapping quality to consider a read."
+    },
+    "output_cram_version": {
+      "flag": "--output-cram-version",
+      "dtype": "str",
+      "default": 3.1
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "read_filter": {
+      "flag": "--read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
     },
     "read_index": {
       "flag": "--read-index",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Indices to use for the read inputs; repeatable."
+      "dependency": "file",
+      "input_aliases": [
+        "bam_indices"
+      ],
+      "repeatable": true
     },
     "read_validation_stringency": {
-      "flag": "-VS",
+      "flag": "--read-validation-stringency",
       "dtype": "str",
-      "default": "SILENT",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Validation stringency for all SAM/BAM/CRAM/SRA strs."
+      "default": "SILENT"
     },
     "seconds_between_progress_updates": {
       "flag": "--seconds-between-progress-updates",
       "dtype": "float",
-      "default": 10.0,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Output traversal statistics every N seconds."
+      "default": 10.0
     },
     "sequence_dictionary": {
       "flag": "--sequence-dictionary",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Use the given sequence dictionary as master."
+      "dependency": "file"
     },
     "sites_only_vcf_output": {
       "flag": "--sites-only-vcf-output",
       "dtype": "bool",
-      "default": false,
+      "default": false
+    },
+    "tmp_dir": {
+      "flag": "--tmp-dir",
+      "dtype": "str",
+      "default": null
+    },
+    "use_jdk_deflater": {
+      "flag": "--use-jdk-deflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "use_jdk_inflater": {
+      "flag": "--use-jdk-inflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "verbosity": {
+      "flag": "--verbosity",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_tool_default_read_filters": {
+      "flag": "--disable-tool-default-read-filters",
+      "dtype": "bool",
+      "default": false
+    },
+    "format": {
+      "flag": "--format",
+      "dtype": "str",
+      "default": "BED"
+    },
+    "min_depth": {
+      "flag": "--min-depth",
+      "dtype": "int",
+      "default": 4,
+      "description": "Minimum depth to consider a locus callable."
+    },
+    "min_depth_for_low_mapq": {
+      "flag": "--min-depth-for-low-mapq",
+      "dtype": "int",
+      "default": 10
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    },
+    "ambig_filter_bases": {
+      "flag": "--ambig-filter-bases",
+      "dtype": "int",
+      "default": null
+    },
+    "ambig_filter_frac": {
+      "flag": "--ambig-filter-frac",
+      "dtype": "float",
+      "default": 0.05
+    },
+    "max_clipped_bases": {
+      "flag": "--max-clipped-bases",
+      "dtype": "int",
+      "default": 1000
+    },
+    "read_filter_max_hmer": {
+      "flag": "--read-filter-max-hmer",
+      "dtype": "int",
+      "default": 12
+    },
+    "max_fragment_length": {
+      "flag": "--max-fragment-length",
+      "dtype": "int",
+      "default": 1000000
+    },
+    "min_fragment_length": {
+      "flag": "--min-fragment-length",
+      "dtype": "int",
+      "default": 0
+    },
+    "keep_intervals": {
+      "flag": "--keep-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "required": true,
+      "repeatable": true
+    },
+    "read_filter_expression": {
+      "flag": "--read-filter-expression",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "library": {
+      "flag": "--library",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "maximum_mapping_quality": {
+      "flag": "--maximum-mapping-quality",
+      "dtype": "int",
+      "default": null
+    },
+    "minimum_mapping_quality": {
+      "flag": "--minimum-mapping-quality",
+      "dtype": "int",
+      "default": 10
+    },
+    "mate_too_distant_length": {
+      "flag": "--mate-too-distant-length",
+      "dtype": "int",
+      "default": 1000
+    },
+    "dont_require_soft_clips_both_ends": {
+      "flag": "--dont-require-soft-clips-both-ends",
+      "dtype": "bool",
+      "default": false
+    },
+    "filter_too_short": {
+      "flag": "--filter-too-short",
+      "dtype": "int",
+      "default": 30
+    },
+    "platform_filter_name": {
+      "flag": "--platform-filter-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "black_listed_lanes": {
+      "flag": "--black-listed-lanes",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "read_group_black_list": {
+      "flag": "--read-group-black-list",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_read_group": {
+      "flag": "--keep-read-group",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "max_read_length": {
+      "flag": "--max-read-length",
+      "dtype": "int",
+      "default": null,
+      "required": true
+    },
+    "min_read_length": {
+      "flag": "--min-read-length",
+      "dtype": "int",
+      "default": 1
+    },
+    "read_name": {
+      "flag": "--read-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_reverse_strand_only": {
+      "flag": "--keep-reverse-strand-only",
+      "dtype": "bool",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag": {
+      "flag": "--read-filter-tag",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag_comp": {
+      "flag": "--read-filter-tag-comp",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "read_filter_tag_op": {
+      "flag": "--read-filter-tag-op",
+      "dtype": "str",
+      "default": "EQUAL"
+    },
+    "sample": {
+      "flag": "--sample",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "max_soft_clipped_leading_trailing_ratio": {
+      "flag": "--max-soft-clipped-leading-trailing-ratio",
+      "dtype": "float",
+      "default": null
+    },
+    "max_soft_clipped_ratio": {
+      "flag": "--max-soft-clipped-ratio",
+      "dtype": "float",
+      "default": null
+    }
+  },
+  "CollectAlignmentSummaryMetrics": {
+    "INPUT": {
+      "flag": "--INPUT",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true
+    },
+    "OUTPUT": {
+      "flag": "--OUTPUT",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "ADAPTER_SEQUENCE": {
+      "flag": "--ADAPTER_SEQUENCE",
+      "dtype": "str",
+      "default": [
+        "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT",
+        "AGATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG",
+        "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT",
+        "AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAGACCGATCTCGTATGCCGTCTTCTGCTTG",
+        "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT",
+        "AGATCGGAAGAGCACACGTCTGAACTCCAGTCACNNNNNNNNATCTCGTATGCCGTCTTCTGCTTG"
+      ],
+      "repeatable": true
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "ASSUME_SORTED": {
+      "flag": "--ASSUME_SORTED",
+      "dtype": "bool",
+      "default": true
+    },
+    "COLLECT_ALIGNMENT_INFORMATION": {
+      "flag": "--COLLECT_ALIGNMENT_INFORMATION",
+      "dtype": "bool",
+      "default": true
+    },
+    "COMPRESSION_LEVEL": {
+      "flag": "--COMPRESSION_LEVEL",
+      "dtype": "int",
+      "default": 2
+    },
+    "CREATE_INDEX": {
+      "flag": "--CREATE_INDEX",
+      "dtype": "bool",
+      "default": false
+    },
+    "CREATE_MD5_FILE": {
+      "flag": "--CREATE_MD5_FILE",
+      "dtype": "bool",
+      "default": false
+    },
+    "EXPECTED_PAIR_ORIENTATIONS": {
+      "flag": "--EXPECTED_PAIR_ORIENTATIONS",
+      "dtype": "str",
+      "default": [
+        "FR"
+      ],
+      "repeatable": true
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "HISTOGRAM_FILE": {
+      "flag": "--HISTOGRAM_FILE",
+      "dtype": "str",
+      "default": null
+    },
+    "IS_BISULFITE_SEQUENCED": {
+      "flag": "--IS_BISULFITE_SEQUENCED",
+      "dtype": "bool",
+      "default": false
+    },
+    "MAX_INSERT_SIZE": {
+      "flag": "--MAX_INSERT_SIZE",
+      "dtype": "int",
+      "default": 100000
+    },
+    "MAX_RECORDS_IN_RAM": {
+      "flag": "--MAX_RECORDS_IN_RAM",
+      "dtype": "int",
+      "default": 500000
+    },
+    "METRIC_ACCUMULATION_LEVEL": {
+      "flag": "--METRIC_ACCUMULATION_LEVEL",
+      "dtype": "str",
+      "default": [
+        "ALL_READS"
+      ],
+      "repeatable": true
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "REFERENCE_SEQUENCE": {
+      "flag": "--REFERENCE_SEQUENCE",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "STOP_AFTER": {
+      "flag": "--STOP_AFTER",
+      "dtype": "int",
+      "default": 0
+    },
+    "TMP_DIR": {
+      "flag": "--TMP_DIR",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "USE_JDK_DEFLATER": {
+      "flag": "--USE_JDK_DEFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "USE_JDK_INFLATER": {
+      "flag": "--USE_JDK_INFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "VALIDATION_STRINGENCY": {
+      "flag": "--VALIDATION_STRINGENCY",
+      "dtype": "str",
+      "default": "STRICT"
+    },
+    "VERBOSITY": {
+      "flag": "--VERBOSITY",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    }
+  },
+  "CollectHsMetrics": {
+    "BAIT_INTERVALS": {
+      "flag": "--BAIT_INTERVALS",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true,
+      "repeatable": true
+    },
+    "INPUT": {
+      "flag": "--INPUT",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true
+    },
+    "OUTPUT": {
+      "flag": "--OUTPUT",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "TARGET_INTERVALS": {
+      "flag": "--TARGET_INTERVALS",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true,
+      "repeatable": true
+    },
+    "ALLELE_FRACTION": {
+      "flag": "--ALLELE_FRACTION",
+      "dtype": "float",
+      "default": [
+        0.001,
+        0.005,
+        0.01,
+        0.02,
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.5
+      ],
+      "repeatable": true
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "BAIT_SET_NAME": {
+      "flag": "--BAIT_SET_NAME",
+      "dtype": "str",
+      "default": null
+    },
+    "CLIP_OVERLAPPING_READS": {
+      "flag": "--CLIP_OVERLAPPING_READS",
+      "dtype": "bool",
+      "default": true
+    },
+    "COMPRESSION_LEVEL": {
+      "flag": "--COMPRESSION_LEVEL",
+      "dtype": "int",
+      "default": 2
+    },
+    "COVERAGE_CAP": {
+      "flag": "--COVERAGE_CAP",
+      "dtype": "int",
+      "default": 200
+    },
+    "CREATE_INDEX": {
+      "flag": "--CREATE_INDEX",
+      "dtype": "bool",
+      "default": false
+    },
+    "CREATE_MD5_FILE": {
+      "flag": "--CREATE_MD5_FILE",
+      "dtype": "bool",
+      "default": false
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "INCLUDE_INDELS": {
+      "flag": "--INCLUDE_INDELS",
+      "dtype": "bool",
+      "default": false
+    },
+    "MAX_RECORDS_IN_RAM": {
+      "flag": "--MAX_RECORDS_IN_RAM",
+      "dtype": "int",
+      "default": 500000
+    },
+    "METRIC_ACCUMULATION_LEVEL": {
+      "flag": "--METRIC_ACCUMULATION_LEVEL",
+      "dtype": "str",
+      "default": [
+        "ALL_READS"
+      ],
+      "repeatable": true
+    },
+    "MINIMUM_BASE_QUALITY": {
+      "flag": "--MINIMUM_BASE_QUALITY",
+      "dtype": "int",
+      "default": 20
+    },
+    "MINIMUM_MAPPING_QUALITY": {
+      "flag": "--MINIMUM_MAPPING_QUALITY",
+      "dtype": "int",
+      "default": 20
+    },
+    "NEAR_DISTANCE": {
+      "flag": "--NEAR_DISTANCE",
+      "dtype": "int",
+      "default": 250
+    },
+    "PER_BASE_COVERAGE": {
+      "flag": "--PER_BASE_COVERAGE",
+      "dtype": "str",
+      "default": null
+    },
+    "PER_TARGET_COVERAGE": {
+      "flag": "--PER_TARGET_COVERAGE",
+      "dtype": "str",
+      "default": null
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "REFERENCE_SEQUENCE": {
+      "flag": "--REFERENCE_SEQUENCE",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "SAMPLE_SIZE": {
+      "flag": "--SAMPLE_SIZE",
+      "dtype": "int",
+      "default": 10000
+    },
+    "THEORETICAL_SENSITIVITY_OUTPUT": {
+      "flag": "--THEORETICAL_SENSITIVITY_OUTPUT",
+      "dtype": "str",
+      "default": null
+    },
+    "TMP_DIR": {
+      "flag": "--TMP_DIR",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "USE_JDK_DEFLATER": {
+      "flag": "--USE_JDK_DEFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "USE_JDK_INFLATER": {
+      "flag": "--USE_JDK_INFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "VALIDATION_STRINGENCY": {
+      "flag": "--VALIDATION_STRINGENCY",
+      "dtype": "str",
+      "default": "STRICT"
+    },
+    "VERBOSITY": {
+      "flag": "--VERBOSITY",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    }
+  },
+  "CollectInsertSizeMetrics": {
+    "INPUT": {
+      "flag": "--INPUT",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true
+    },
+    "OUTPUT": {
+      "flag": "--OUTPUT",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "ASSUME_SORTED": {
+      "flag": "--ASSUME_SORTED",
+      "dtype": "bool",
+      "default": true
+    },
+    "COMPRESSION_LEVEL": {
+      "flag": "--COMPRESSION_LEVEL",
+      "dtype": "int",
+      "default": 2
+    },
+    "CREATE_INDEX": {
+      "flag": "--CREATE_INDEX",
+      "dtype": "bool",
+      "default": false
+    },
+    "CREATE_MD5_FILE": {
+      "flag": "--CREATE_MD5_FILE",
+      "dtype": "bool",
+      "default": false
+    },
+    "DEVIATIONS": {
+      "flag": "--DEVIATIONS",
+      "dtype": "float",
+      "default": 10.0
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "Histogram_FILE": {
+      "flag": "--Histogram_FILE",
+      "dtype": "str",
+      "default": null
+    },
+    "HISTOGRAM_WIDTH": {
+      "flag": "--HISTOGRAM_WIDTH",
+      "dtype": "int",
+      "default": null
+    },
+    "INCLUDE_DUPLICATES": {
+      "flag": "--INCLUDE_DUPLICATES",
+      "dtype": "bool",
+      "default": false
+    },
+    "MAX_RECORDS_IN_RAM": {
+      "flag": "--MAX_RECORDS_IN_RAM",
+      "dtype": "int",
+      "default": 500000
+    },
+    "METRIC_ACCUMULATION_LEVEL": {
+      "flag": "--METRIC_ACCUMULATION_LEVEL",
+      "dtype": "str",
+      "default": [
+        "ALL_READS"
+      ],
+      "repeatable": true
+    },
+    "MIN_HISTOGRAM_WIDTH": {
+      "flag": "--MIN_HISTOGRAM_WIDTH",
+      "dtype": "int",
+      "default": null
+    },
+    "MINIMUM_PCT": {
+      "flag": "--MINIMUM_PCT",
+      "dtype": "float",
+      "default": 0.05
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "REFERENCE_SEQUENCE": {
+      "flag": "--REFERENCE_SEQUENCE",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "STOP_AFTER": {
+      "flag": "--STOP_AFTER",
+      "dtype": "int",
+      "default": 0
+    },
+    "TMP_DIR": {
+      "flag": "--TMP_DIR",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "USE_JDK_DEFLATER": {
+      "flag": "--USE_JDK_DEFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "USE_JDK_INFLATER": {
+      "flag": "--USE_JDK_INFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "VALIDATION_STRINGENCY": {
+      "flag": "--VALIDATION_STRINGENCY",
+      "dtype": "str",
+      "default": "STRICT"
+    },
+    "VERBOSITY": {
+      "flag": "--VERBOSITY",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    }
+  },
+  "CreateSequenceDictionary": {
+    "REFERENCE": {
+      "flag": "--REFERENCE",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true
+    },
+    "ALT_NAMES": {
+      "flag": "--ALT_NAMES",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "COMPRESSION_LEVEL": {
+      "flag": "--COMPRESSION_LEVEL",
+      "dtype": "int",
+      "default": 2
+    },
+    "CREATE_INDEX": {
+      "flag": "--CREATE_INDEX",
+      "dtype": "bool",
+      "default": false
+    },
+    "CREATE_MD5_FILE": {
+      "flag": "--CREATE_MD5_FILE",
+      "dtype": "bool",
+      "default": false
+    },
+    "GENOME_ASSEMBLY": {
+      "flag": "--GENOME_ASSEMBLY",
+      "dtype": "str",
+      "default": null
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "MAX_RECORDS_IN_RAM": {
+      "flag": "--MAX_RECORDS_IN_RAM",
+      "dtype": "int",
+      "default": 500000
+    },
+    "NUM_SEQUENCES": {
+      "flag": "--NUM_SEQUENCES",
+      "dtype": "int",
+      "default": 2147483647
+    },
+    "OUTPUT": {
+      "flag": "--OUTPUT",
+      "dtype": "str",
+      "default": null
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "SPECIES": {
+      "flag": "--SPECIES",
+      "dtype": "str",
+      "default": null
+    },
+    "TMP_DIR": {
+      "flag": "--TMP_DIR",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "TRUNCATE_NAMES_AT_WHITESPACE": {
+      "flag": "--TRUNCATE_NAMES_AT_WHITESPACE",
+      "dtype": "bool",
+      "default": true
+    },
+    "URI": {
+      "flag": "--URI",
+      "dtype": "str",
+      "default": null
+    },
+    "USE_JDK_DEFLATER": {
+      "flag": "--USE_JDK_DEFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "USE_JDK_INFLATER": {
+      "flag": "--USE_JDK_INFLATER",
+      "dtype": "bool",
+      "default": false
+    },
+    "VALIDATION_STRINGENCY": {
+      "flag": "--VALIDATION_STRINGENCY",
+      "dtype": "str",
+      "default": "STRICT"
+    },
+    "VERBOSITY": {
+      "flag": "--VERBOSITY",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    }
+  },
+  "CreateSomaticPanelOfNormals": {
+    "_thread_spec": {
+      "flag": null,
+      "max_threads": null,
+      "fraction": 1.0,
+      "multi": false
+    },
+    "output": {
+      "flag": "--output",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "description": "Output VCF str to which the panel of normals should be written."
+    },
+    "variant": {
+      "flag": "--variant",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true,
+      "description": "One or more VCF strs containing variants to be included in the panel of normals."
+    },
+    "add_output_sam_program_record": {
+      "flag": "--add-output-sam-program-record",
+      "dtype": "bool",
+      "default": true
+    },
+    "add_output_vcf_command_line": {
+      "flag": "--add-output-vcf-command-line",
+      "dtype": "bool",
+      "default": true
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "call_genotypes": {
+      "flag": "--call-genotypes",
+      "dtype": "bool",
+      "default": false
+    },
+    "cloud_index_prefetch_buffer": {
+      "flag": "--cloud-index-prefetch-buffer",
+      "dtype": "int",
+      "default": -1
+    },
+    "cloud_prefetch_buffer": {
+      "flag": "--cloud-prefetch-buffer",
+      "dtype": "int",
+      "default": 40
+    },
+    "create_output_bam_index": {
+      "flag": "--create-output-bam-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_bam_md5": {
+      "flag": "--create-output-bam-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "create_output_variant_index": {
+      "flag": "--create-output-variant-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_variant_md5": {
+      "flag": "--create-output-variant-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_bam_index_caching": {
+      "flag": "--disable-bam-index-caching",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_read_filter": {
+      "flag": "--disable-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "disable_sequence_dictionary_validation": {
+      "flag": "--disable-sequence-dictionary-validation",
+      "dtype": "bool",
+      "default": false
+    },
+    "exclude_intervals": {
+      "flag": "--exclude-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "repeatable": true
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "gcs_max_retries": {
+      "flag": "--gcs-max-retries",
+      "dtype": "int",
+      "default": 20
+    },
+    "gcs_project_for_requester_pays": {
+      "flag": "--gcs-project-for-requester-pays",
+      "dtype": "str",
+      "default": ""
+    },
+    "genomicsdb_max_alternate_alleles": {
+      "flag": "--genomicsdb-max-alternate-alleles",
+      "dtype": "int",
+      "default": 50
+    },
+    "genomicsdb_shared_posixfs_optimizations": {
+      "flag": "--genomicsdb-shared-posixfs-optimizations",
+      "dtype": "bool",
+      "default": false
+    },
+    "genomicsdb_use_gcs_hdfs_connector": {
+      "flag": "--genomicsdb-use-gcs-hdfs-connector",
+      "dtype": "bool",
+      "default": false
+    },
+    "germline_resource": {
+      "flag": "--germline-resource",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "input": {
+      "flag": "--input",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "interval_exclusion_padding": {
+      "flag": "--interval-exclusion-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_merging_rule": {
+      "flag": "--interval-merging-rule",
+      "dtype": "str",
+      "default": "ALL"
+    },
+    "interval_padding": {
+      "flag": "--interval-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_set_rule": {
+      "flag": "--interval-set-rule",
+      "dtype": "str",
+      "default": "UNION"
+    },
+    "intervals": {
+      "flag": "--intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "input_aliases": [
+        "targets_padded"
+      ],
+      "repeatable": true
+    },
+    "inverted_read_filter": {
+      "flag": "--inverted-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "lenient": {
+      "flag": "--lenient",
+      "dtype": "bool",
+      "default": false
+    },
+    "max_germline_probability": {
+      "flag": "--max-germline-probability",
+      "dtype": "float",
+      "default": 0.5
+    },
+    "max_variants_per_shard": {
+      "flag": "--max-variants-per-shard",
+      "dtype": "int",
+      "default": 0
+    },
+    "min_sample_count": {
+      "flag": "--min-sample-count",
+      "dtype": "int",
+      "default": 2
+    },
+    "output_cram_version": {
+      "flag": "--output-cram-version",
+      "dtype": "str",
+      "default": 3.1
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "read_filter": {
+      "flag": "--read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "read_index": {
+      "flag": "--read-index",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "input_aliases": [
+        "bam_indices"
+      ],
+      "repeatable": true
+    },
+    "read_validation_stringency": {
+      "flag": "--read-validation-stringency",
+      "dtype": "str",
+      "default": "SILENT"
+    },
+    "reference": {
+      "flag": "--reference",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "seconds_between_progress_updates": {
+      "flag": "--seconds-between-progress-updates",
+      "dtype": "float",
+      "default": 10.0
+    },
+    "sequence_dictionary": {
+      "flag": "--sequence-dictionary",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "sites_only_vcf_output": {
+      "flag": "--sites-only-vcf-output",
+      "dtype": "bool",
+      "default": false
+    },
+    "tmp_dir": {
+      "flag": "--tmp-dir",
+      "dtype": "str",
+      "default": null
+    },
+    "use_jdk_deflater": {
+      "flag": "--use-jdk-deflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "use_jdk_inflater": {
+      "flag": "--use-jdk-inflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "verbosity": {
+      "flag": "--verbosity",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_tool_default_read_filters": {
+      "flag": "--disable-tool-default-read-filters",
+      "dtype": "bool",
+      "default": false
+    },
+    "genomicsdb_use_bcf_codec": {
+      "flag": "--genomicsdb-use-bcf-codec",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    },
+    "variant_output_filtering": {
+      "flag": "--variant-output-filtering",
+      "dtype": "str",
+      "default": null
+    },
+    "ambig_filter_bases": {
+      "flag": "--ambig-filter-bases",
+      "dtype": "int",
+      "default": null
+    },
+    "ambig_filter_frac": {
+      "flag": "--ambig-filter-frac",
+      "dtype": "float",
+      "default": 0.05
+    },
+    "max_clipped_bases": {
+      "flag": "--max-clipped-bases",
+      "dtype": "int",
+      "default": 1000
+    },
+    "read_filter_max_hmer": {
+      "flag": "--read-filter-max-hmer",
+      "dtype": "int",
+      "default": 12
+    },
+    "max_fragment_length": {
+      "flag": "--max-fragment-length",
+      "dtype": "int",
+      "default": 1000000
+    },
+    "min_fragment_length": {
+      "flag": "--min-fragment-length",
+      "dtype": "int",
+      "default": 0
+    },
+    "keep_intervals": {
+      "flag": "--keep-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "required": true,
+      "repeatable": true
+    },
+    "read_filter_expression": {
+      "flag": "--read-filter-expression",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "library": {
+      "flag": "--library",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "maximum_mapping_quality": {
+      "flag": "--maximum-mapping-quality",
+      "dtype": "int",
+      "default": null
+    },
+    "minimum_mapping_quality": {
+      "flag": "--minimum-mapping-quality",
+      "dtype": "int",
+      "default": 10
+    },
+    "mate_too_distant_length": {
+      "flag": "--mate-too-distant-length",
+      "dtype": "int",
+      "default": 1000
+    },
+    "dont_require_soft_clips_both_ends": {
+      "flag": "--dont-require-soft-clips-both-ends",
+      "dtype": "bool",
+      "default": false
+    },
+    "filter_too_short": {
+      "flag": "--filter-too-short",
+      "dtype": "int",
+      "default": 30
+    },
+    "platform_filter_name": {
+      "flag": "--platform-filter-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "black_listed_lanes": {
+      "flag": "--black-listed-lanes",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "read_group_black_list": {
+      "flag": "--read-group-black-list",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_read_group": {
+      "flag": "--keep-read-group",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "max_read_length": {
+      "flag": "--max-read-length",
+      "dtype": "int",
+      "default": null,
+      "required": true
+    },
+    "min_read_length": {
+      "flag": "--min-read-length",
+      "dtype": "int",
+      "default": 1
+    },
+    "read_name": {
+      "flag": "--read-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_reverse_strand_only": {
+      "flag": "--keep-reverse-strand-only",
+      "dtype": "bool",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag": {
+      "flag": "--read-filter-tag",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag_comp": {
+      "flag": "--read-filter-tag-comp",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "read_filter_tag_op": {
+      "flag": "--read-filter-tag-op",
+      "dtype": "str",
+      "default": "EQUAL"
+    },
+    "sample": {
+      "flag": "--sample",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "max_soft_clipped_leading_trailing_ratio": {
+      "flag": "--max-soft-clipped-leading-trailing-ratio",
+      "dtype": "float",
+      "default": null
+    },
+    "max_soft_clipped_ratio": {
+      "flag": "--max-soft-clipped-ratio",
+      "dtype": "float",
+      "default": null
+    }
+  },
+  "FilterMutectCalls": {
+    "output": {
+      "flag": "--output",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "reference": {
+      "flag": "--reference",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true
+    },
+    "variant": {
+      "flag": "--variant",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true
+    },
+    "add_output_sam_program_record": {
+      "flag": "--add-output-sam-program-record",
+      "dtype": "bool",
+      "default": true
+    },
+    "add_output_vcf_command_line": {
+      "flag": "--add-output-vcf-command-line",
+      "dtype": "bool",
+      "default": true
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "cloud_index_prefetch_buffer": {
+      "flag": "--cloud-index-prefetch-buffer",
+      "dtype": "int",
+      "default": -1
+    },
+    "cloud_prefetch_buffer": {
+      "flag": "--cloud-prefetch-buffer",
+      "dtype": "int",
+      "default": 40
+    },
+    "contamination_estimate": {
+      "flag": "--contamination-estimate",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "contamination_table": {
+      "flag": "--contamination-table",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "input_aliases": [
+        "contamination"
+      ],
+      "repeatable": true
+    },
+    "create_output_bam_index": {
+      "flag": "--create-output-bam-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_bam_md5": {
+      "flag": "--create-output-bam-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "create_output_variant_index": {
+      "flag": "--create-output-variant-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_variant_md5": {
+      "flag": "--create-output-variant-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_bam_index_caching": {
+      "flag": "--disable-bam-index-caching",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_read_filter": {
+      "flag": "--disable-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "disable_sequence_dictionary_validation": {
+      "flag": "--disable-sequence-dictionary-validation",
+      "dtype": "bool",
+      "default": false
+    },
+    "distance_on_haplotype": {
+      "flag": "--distance-on-haplotype",
+      "dtype": "int",
+      "default": 100
+    },
+    "exclude_intervals": {
+      "flag": "--exclude-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "repeatable": true
+    },
+    "f_score_beta": {
+      "flag": "--f-score-beta",
+      "dtype": "float",
+      "default": 1.0
+    },
+    "false_discovery_rate": {
+      "flag": "--false-discovery-rate",
+      "dtype": "float",
+      "default": 0.05
+    },
+    "filtering_stats": {
+      "flag": "--filtering-stats",
+      "dtype": "str",
+      "default": null
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "gcs_max_retries": {
+      "flag": "--gcs-max-retries",
+      "dtype": "int",
+      "default": 20
+    },
+    "gcs_project_for_requester_pays": {
+      "flag": "--gcs-project-for-requester-pays",
+      "dtype": "str",
+      "default": ""
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "initial_threshold": {
+      "flag": "--initial-threshold",
+      "dtype": "float",
+      "default": 0.1
+    },
+    "input": {
+      "flag": "--input",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "interval_exclusion_padding": {
+      "flag": "--interval-exclusion-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_merging_rule": {
+      "flag": "--interval-merging-rule",
+      "dtype": "str",
+      "default": "ALL"
+    },
+    "interval_padding": {
+      "flag": "--interval-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_set_rule": {
+      "flag": "--interval-set-rule",
+      "dtype": "str",
+      "default": "UNION"
+    },
+    "intervals": {
+      "flag": "--intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "input_aliases": [
+        "targets_padded"
+      ],
+      "repeatable": true
+    },
+    "inverted_read_filter": {
+      "flag": "--inverted-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "lenient": {
+      "flag": "--lenient",
+      "dtype": "bool",
+      "default": false
+    },
+    "log_artifact_prior": {
+      "flag": "--log-artifact-prior",
+      "dtype": "float",
+      "default": -2.302585092994046
+    },
+    "log_indel_prior": {
+      "flag": "--log-indel-prior",
+      "dtype": "float",
+      "default": -16.11809565095832
+    },
+    "log_snv_prior": {
+      "flag": "--log-snv-prior",
+      "dtype": "float",
+      "default": -13.815510557964275
+    },
+    "long_indel_length": {
+      "flag": "--long-indel-length",
+      "dtype": "int",
+      "default": 5
+    },
+    "max_alt_allele_count": {
+      "flag": "--max-alt-allele-count",
+      "dtype": "int",
+      "default": 1
+    },
+    "max_events_in_haplotype": {
+      "flag": "--max-events-in-haplotype",
+      "dtype": "int",
+      "default": 2
+    },
+    "max_events_in_region": {
+      "flag": "--max-events-in-region",
+      "dtype": "int",
+      "default": 3
+    },
+    "max_median_fragment_length_difference": {
+      "flag": "--max-median-fragment-length-difference",
+      "dtype": "int",
+      "default": 10000
+    },
+    "max_n_ratio": {
+      "flag": "--max-n-ratio",
+      "dtype": "float",
+      "default": "Infinity"
+    },
+    "max_variants_per_shard": {
+      "flag": "--max-variants-per-shard",
+      "dtype": "int",
+      "default": 0
+    },
+    "microbial_mode": {
+      "flag": "--microbial-mode",
+      "dtype": "bool",
+      "default": false
+    },
+    "min_allele_fraction": {
+      "flag": "--min-allele-fraction",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "min_median_base_quality": {
+      "flag": "--min-median-base-quality",
+      "dtype": "int",
+      "default": 20
+    },
+    "min_median_mapping_quality": {
+      "flag": "--min-median-mapping-quality",
+      "dtype": "int",
+      "default": -1
+    },
+    "min_median_read_position": {
+      "flag": "--min-median-read-position",
+      "dtype": "int",
+      "default": 1
+    },
+    "min_reads_per_strand": {
+      "flag": "--min-reads-per-strand",
+      "dtype": "int",
+      "default": 0
+    },
+    "min_slippage_length": {
+      "flag": "--min-slippage-length",
+      "dtype": "int",
+      "default": 8
+    },
+    "mitochondria_mode": {
+      "flag": "--mitochondria-mode",
+      "dtype": "bool",
+      "default": false
+    },
+    "normal_p_value_threshold": {
+      "flag": "--normal-p-value-threshold",
+      "dtype": "float",
+      "default": 0.001
+    },
+    "orientation_bias_artifact_priors": {
+      "flag": "--orientation-bias-artifact-priors",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "input_aliases": [
+        "ob_priors",
+        "orientation"
+      ],
+      "repeatable": true
+    },
+    "output_cram_version": {
+      "flag": "--output-cram-version",
+      "dtype": "str",
+      "default": 3.1
+    },
+    "pcr_slippage_rate": {
+      "flag": "--pcr-slippage-rate",
+      "dtype": "float",
+      "default": 0.1
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "read_filter": {
+      "flag": "--read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "read_index": {
+      "flag": "--read-index",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "input_aliases": [
+        "bam_indices"
+      ],
+      "repeatable": true
+    },
+    "read_validation_stringency": {
+      "flag": "--read-validation-stringency",
+      "dtype": "str",
+      "default": "SILENT"
+    },
+    "seconds_between_progress_updates": {
+      "flag": "--seconds-between-progress-updates",
+      "dtype": "float",
+      "default": 10.0
+    },
+    "sequence_dictionary": {
+      "flag": "--sequence-dictionary",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "sites_only_vcf_output": {
+      "flag": "--sites-only-vcf-output",
+      "dtype": "bool",
+      "default": false
+    },
+    "stats": {
+      "flag": "--stats",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "threshold_strategy": {
+      "flag": "--threshold-strategy",
+      "dtype": "str",
+      "default": "OPTIMAL_F_SCORE"
+    },
+    "tmp_dir": {
+      "flag": "--tmp-dir",
+      "dtype": "str",
+      "default": null
+    },
+    "tumor_segmentation": {
+      "flag": "--tumor-segmentation",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "unique_alt_read_count": {
+      "flag": "--unique-alt-read-count",
+      "dtype": "int",
+      "default": 0
+    },
+    "use_jdk_deflater": {
+      "flag": "--use-jdk-deflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "use_jdk_inflater": {
+      "flag": "--use-jdk-inflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "verbosity": {
+      "flag": "--verbosity",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_tool_default_read_filters": {
+      "flag": "--disable-tool-default-read-filters",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    },
+    "variant_output_filtering": {
+      "flag": "--variant-output-filtering",
+      "dtype": "str",
+      "default": null
+    },
+    "ambig_filter_bases": {
+      "flag": "--ambig-filter-bases",
+      "dtype": "int",
+      "default": null
+    },
+    "ambig_filter_frac": {
+      "flag": "--ambig-filter-frac",
+      "dtype": "float",
+      "default": 0.05
+    },
+    "max_clipped_bases": {
+      "flag": "--max-clipped-bases",
+      "dtype": "int",
+      "default": 1000
+    },
+    "read_filter_max_hmer": {
+      "flag": "--read-filter-max-hmer",
+      "dtype": "int",
+      "default": 12
+    },
+    "max_fragment_length": {
+      "flag": "--max-fragment-length",
+      "dtype": "int",
+      "default": 1000000
+    },
+    "min_fragment_length": {
+      "flag": "--min-fragment-length",
+      "dtype": "int",
+      "default": 0
+    },
+    "keep_intervals": {
+      "flag": "--keep-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "required": true,
+      "repeatable": true
+    },
+    "read_filter_expression": {
+      "flag": "--read-filter-expression",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "library": {
+      "flag": "--library",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "maximum_mapping_quality": {
+      "flag": "--maximum-mapping-quality",
+      "dtype": "int",
+      "default": null
+    },
+    "minimum_mapping_quality": {
+      "flag": "--minimum-mapping-quality",
+      "dtype": "int",
+      "default": 10
+    },
+    "mate_too_distant_length": {
+      "flag": "--mate-too-distant-length",
+      "dtype": "int",
+      "default": 1000
+    },
+    "dont_require_soft_clips_both_ends": {
+      "flag": "--dont-require-soft-clips-both-ends",
+      "dtype": "bool",
+      "default": false
+    },
+    "filter_too_short": {
+      "flag": "--filter-too-short",
+      "dtype": "int",
+      "default": 30
+    },
+    "platform_filter_name": {
+      "flag": "--platform-filter-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "black_listed_lanes": {
+      "flag": "--black-listed-lanes",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "read_group_black_list": {
+      "flag": "--read-group-black-list",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_read_group": {
+      "flag": "--keep-read-group",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "max_read_length": {
+      "flag": "--max-read-length",
+      "dtype": "int",
+      "default": null,
+      "required": true
+    },
+    "min_read_length": {
+      "flag": "--min-read-length",
+      "dtype": "int",
+      "default": 1
+    },
+    "read_name": {
+      "flag": "--read-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_reverse_strand_only": {
+      "flag": "--keep-reverse-strand-only",
+      "dtype": "bool",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag": {
+      "flag": "--read-filter-tag",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag_comp": {
+      "flag": "--read-filter-tag-comp",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "read_filter_tag_op": {
+      "flag": "--read-filter-tag-op",
+      "dtype": "str",
+      "default": "EQUAL"
+    },
+    "sample": {
+      "flag": "--sample",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "max_soft_clipped_leading_trailing_ratio": {
+      "flag": "--max-soft-clipped-leading-trailing-ratio",
+      "dtype": "float",
+      "default": null
+    },
+    "max_soft_clipped_ratio": {
+      "flag": "--max-soft-clipped-ratio",
+      "dtype": "float",
+      "default": null
+    }
+  },
+  "GetPileupSummaries": {
+    "input": {
+      "flag": "--input",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true,
+      "repeatable": true
+    },
+    "intervals": {
+      "flag": "--intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "input_aliases": [
+        "targets_padded"
+      ],
+      "required": true,
+      "repeatable": true
+    },
+    "output": {
+      "flag": "--output",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "variant": {
+      "flag": "--variant",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true
+    },
+    "add_output_sam_program_record": {
+      "flag": "--add-output-sam-program-record",
+      "dtype": "bool",
+      "default": true
+    },
+    "add_output_vcf_command_line": {
+      "flag": "--add-output-vcf-command-line",
+      "dtype": "bool",
+      "default": true
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "cloud_index_prefetch_buffer": {
+      "flag": "--cloud-index-prefetch-buffer",
+      "dtype": "int",
+      "default": -1
+    },
+    "cloud_prefetch_buffer": {
+      "flag": "--cloud-prefetch-buffer",
+      "dtype": "int",
+      "default": 40
+    },
+    "create_output_bam_index": {
+      "flag": "--create-output-bam-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_bam_md5": {
+      "flag": "--create-output-bam-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "create_output_variant_index": {
+      "flag": "--create-output-variant-index",
+      "dtype": "bool",
+      "default": true
+    },
+    "create_output_variant_md5": {
+      "flag": "--create-output-variant-md5",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_bam_index_caching": {
+      "flag": "--disable-bam-index-caching",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_read_filter": {
+      "flag": "--disable-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "disable_sequence_dictionary_validation": {
+      "flag": "--disable-sequence-dictionary-validation",
+      "dtype": "bool",
+      "default": false
+    },
+    "exclude_intervals": {
+      "flag": "--exclude-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "repeatable": true
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "gcs_max_retries": {
+      "flag": "--gcs-max-retries",
+      "dtype": "int",
+      "default": 20
+    },
+    "gcs_project_for_requester_pays": {
+      "flag": "--gcs-project-for-requester-pays",
+      "dtype": "str",
+      "default": ""
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "interval_exclusion_padding": {
+      "flag": "--interval-exclusion-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_merging_rule": {
+      "flag": "--interval-merging-rule",
+      "dtype": "str",
+      "default": "ALL"
+    },
+    "interval_padding": {
+      "flag": "--interval-padding",
+      "dtype": "int",
+      "default": 0
+    },
+    "interval_set_rule": {
+      "flag": "--interval-set-rule",
+      "dtype": "str",
+      "default": "UNION"
+    },
+    "inverted_read_filter": {
+      "flag": "--inverted-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "lenient": {
+      "flag": "--lenient",
+      "dtype": "bool",
+      "default": false
+    },
+    "max_depth_per_sample": {
+      "flag": "--max-depth-per-sample",
+      "dtype": "int",
+      "default": 0
+    },
+    "max_variants_per_shard": {
+      "flag": "--max-variants-per-shard",
+      "dtype": "int",
+      "default": 0
+    },
+    "maximum_population_allele_frequency": {
+      "flag": "--maximum-population-allele-frequency",
+      "dtype": "float",
+      "default": 0.2
+    },
+    "minimum_population_allele_frequency": {
+      "flag": "--minimum-population-allele-frequency",
+      "dtype": "float",
+      "default": 0.01
+    },
+    "output_cram_version": {
+      "flag": "--output-cram-version",
+      "dtype": "str",
+      "default": 3.1
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "read_filter": {
+      "flag": "--read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true
+    },
+    "read_index": {
+      "flag": "--read-index",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "input_aliases": [
+        "bam_indices"
+      ],
+      "repeatable": true
+    },
+    "read_validation_stringency": {
+      "flag": "--read-validation-stringency",
+      "dtype": "str",
+      "default": "SILENT"
+    },
+    "reference": {
+      "flag": "--reference",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "seconds_between_progress_updates": {
+      "flag": "--seconds-between-progress-updates",
+      "dtype": "float",
+      "default": 10.0
+    },
+    "sequence_dictionary": {
+      "flag": "--sequence-dictionary",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "sites_only_vcf_output": {
+      "flag": "--sites-only-vcf-output",
+      "dtype": "bool",
+      "default": false
+    },
+    "tmp_dir": {
+      "flag": "--tmp-dir",
+      "dtype": "str",
+      "default": null
+    },
+    "use_jdk_deflater": {
+      "flag": "--use-jdk-deflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "use_jdk_inflater": {
+      "flag": "--use-jdk-inflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "verbosity": {
+      "flag": "--verbosity",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_tool_default_read_filters": {
+      "flag": "--disable-tool-default-read-filters",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    },
+    "ambig_filter_bases": {
+      "flag": "--ambig-filter-bases",
+      "dtype": "int",
+      "default": null
+    },
+    "ambig_filter_frac": {
+      "flag": "--ambig-filter-frac",
+      "dtype": "float",
+      "default": 0.05
+    },
+    "max_clipped_bases": {
+      "flag": "--max-clipped-bases",
+      "dtype": "int",
+      "default": 1000
+    },
+    "read_filter_max_hmer": {
+      "flag": "--read-filter-max-hmer",
+      "dtype": "int",
+      "default": 12
+    },
+    "max_fragment_length": {
+      "flag": "--max-fragment-length",
+      "dtype": "int",
+      "default": 1000000
+    },
+    "min_fragment_length": {
+      "flag": "--min-fragment-length",
+      "dtype": "int",
+      "default": 0
+    },
+    "keep_intervals": {
+      "flag": "--keep-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "required": true,
+      "repeatable": true
+    },
+    "read_filter_expression": {
+      "flag": "--read-filter-expression",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "library": {
+      "flag": "--library",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "maximum_mapping_quality": {
+      "flag": "--maximum-mapping-quality",
+      "dtype": "int",
+      "default": null
+    },
+    "minimum_mapping_quality": {
+      "flag": "--minimum-mapping-quality",
+      "dtype": "int",
+      "default": 50
+    },
+    "mate_too_distant_length": {
+      "flag": "--mate-too-distant-length",
+      "dtype": "int",
+      "default": 1000
+    },
+    "dont_require_soft_clips_both_ends": {
+      "flag": "--dont-require-soft-clips-both-ends",
+      "dtype": "bool",
+      "default": false
+    },
+    "filter_too_short": {
+      "flag": "--filter-too-short",
+      "dtype": "int",
+      "default": 30
+    },
+    "platform_filter_name": {
+      "flag": "--platform-filter-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "black_listed_lanes": {
+      "flag": "--black-listed-lanes",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "read_group_black_list": {
+      "flag": "--read-group-black-list",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_read_group": {
+      "flag": "--keep-read-group",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "max_read_length": {
+      "flag": "--max-read-length",
+      "dtype": "int",
+      "default": null,
+      "required": true
+    },
+    "min_read_length": {
+      "flag": "--min-read-length",
+      "dtype": "int",
+      "default": 1
+    },
+    "read_name": {
+      "flag": "--read-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_reverse_strand_only": {
+      "flag": "--keep-reverse-strand-only",
+      "dtype": "bool",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag": {
+      "flag": "--read-filter-tag",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag_comp": {
+      "flag": "--read-filter-tag-comp",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "read_filter_tag_op": {
+      "flag": "--read-filter-tag-op",
+      "dtype": "str",
+      "default": "EQUAL"
+    },
+    "sample": {
+      "flag": "--sample",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "max_soft_clipped_leading_trailing_ratio": {
+      "flag": "--max-soft-clipped-leading-trailing-ratio",
+      "dtype": "float",
+      "default": null
+    },
+    "max_soft_clipped_ratio": {
+      "flag": "--max-soft-clipped-ratio",
+      "dtype": "float",
+      "default": null
+    }
+  },
+  "IndexFeatureFile": {
+    "input": {
+      "flag": "--input",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file"
+    },
+    "gcs_max_retries": {
+      "flag": "--gcs-max-retries",
+      "dtype": "int",
+      "default": 20
+    },
+    "gcs_project_for_requester_pays": {
+      "flag": "--gcs-project-for-requester-pays",
+      "dtype": "str",
+      "default": ""
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false
+    },
+    "output": {
+      "flag": "--output",
+      "dtype": "str",
+      "default": null
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false
+    },
+    "tmp_dir": {
+      "flag": "--tmp-dir",
+      "dtype": "str",
+      "default": null
+    },
+    "use_jdk_deflater": {
+      "flag": "--use-jdk-deflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "use_jdk_inflater": {
+      "flag": "--use-jdk-inflater",
+      "dtype": "bool",
+      "default": false
+    },
+    "verbosity": {
+      "flag": "--verbosity",
+      "dtype": "str",
+      "default": "INFO"
+    },
+    "version": {
+      "flag": "--version",
+      "dtype": "bool",
+      "default": false
+    },
+    "showHidden": {
+      "flag": "--showHidden",
+      "dtype": "bool",
+      "default": false
+    }
+  },
+  "LearnReadOrientationModel": {
+    "_thread_spec": {
+      "flag": null,
+      "max_threads": null,
+      "fraction": 1.0,
+      "multi": false,
       "required": false,
-      "affects_output": true,
-      "render": "flag",
-      "description": "Do not emit genotype fields in VCF output."
+      "affects_output": false,
+      "description": "Single‑threaded tool.",
+      "render": "value"
+    },
+    "input": {
+      "flag": "--input",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "required": true,
+      "repeatable": true,
+      "description": "One or more .tar.gz containing outputs of CollectF1R2Counts."
+    },
+    "output": {
+      "flag": "--output",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "description": "tar.gz of artifact prior tables."
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true,
+      "description": "Read argument str(s)."
+    },
+    "convergence_threshold": {
+      "flag": "--convergence-threshold",
+      "dtype": "float",
+      "default": 0.0001,
+      "description": "EM convergence threshold."
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "description": "GATK configuration str."
+    },
+    "gcs_max_retries": {
+      "flag": "--gcs-max-retries",
+      "dtype": "int",
+      "default": 20,
+      "description": "GCS bucket retry count."
+    },
+    "gcs_project_for_requester_pays": {
+      "flag": "--gcs-project-for-requester-pays",
+      "dtype": "str",
+      "default": "",
+      "description": "Project to bill for requester‑pays buckets."
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false,
+      "description": "Display the help message."
+    },
+    "max_depth": {
+      "flag": "--max-depth",
+      "dtype": "int",
+      "default": 200,
+      "description": "Group sites with depth higher than this value."
+    },
+    "num_em_iterations": {
+      "flag": "--num-em-iterations",
+      "dtype": "int",
+      "default": 20,
+      "description": "Give up on EM after this many iterations."
+    },
+    "QUIET": {
+      "flag": "--QUIET",
+      "dtype": "bool",
+      "default": false,
+      "description": "Suppress job‑summary info on stderr."
     },
     "tmp_dir": {
       "flag": "--tmp-dir",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Temp directory to use."
-    },
-    "tumor_lod_to_emit": {
-      "flag": "-emit-lod",
-      "dtype": "float",
-      "default": 3.0,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
-      "description": "Log10 odds threshold to emit variant to VCF."
-    },
-    "tumor_sample": {
-      "flag": "-tumor",
-      "dtype": "str",
-      "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "[DEPRECATED] BAM sample name of tumor."
+      "description": "Temporary directory to use."
     },
     "use_jdk_deflater": {
-      "flag": "-jdk-deflater",
+      "flag": "--use-jdk-deflater",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Use JDK Deflater instead of IntelDeflater."
+      "description": "Use the JdkDeflater instead of IntelDeflater."
     },
     "use_jdk_inflater": {
-      "flag": "-jdk-inflater",
+      "flag": "--use-jdk-inflater",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Use JDK Inflater instead of IntelInflater."
-    },
-    "use_pdhmm": {
-      "flag": "--use-pdhmm",
-      "dtype": "bool",
-      "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Enable PDHMM haplotype generation."
+      "description": "Use the JdkInflater instead of IntelInflater."
     },
     "verbosity": {
       "flag": "--verbosity",
       "dtype": "str",
       "default": "INFO",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Control verbosity of logging."
     },
     "version": {
       "flag": "--version",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display the version number."
     },
     "showHidden": {
       "flag": "--showHidden",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display hidden arguments."
     }
   },
@@ -1469,637 +3976,1820 @@
       "render": "value"
     },
     "INPUT": {
-      "flag": "-I",
+      "flag": "--INPUT",
       "dtype": "str",
       "default": null,
+      "dependency": "file",
       "required": true,
-      "affects_output": false,
-      "render": "value",
+      "repeatable": true,
       "description": "Input BAM/CRAM/SAM str(s); must be coordinate sorted."
     },
-    "METRICS_str": {
-      "flag": "-M",
+    "METRICS_FILE": {
+      "flag": "--METRICS_FILE",
       "dtype": "str",
       "default": null,
       "required": true,
-      "affects_output": true,
-      "render": "value",
       "description": "str to write duplication metrics to."
     },
     "OUTPUT": {
-      "flag": "-O",
+      "flag": "--OUTPUT",
       "dtype": "str",
       "default": null,
       "required": true,
-      "affects_output": true,
-      "render": "value",
       "description": "Output str for marked records."
     },
     "ADD_PG_TAG_TO_READS": {
       "flag": "--ADD_PG_TAG_TO_READS",
       "dtype": "bool",
       "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Add PG tag to each read."
     },
-    "arguments_str": {
-      "flag": "--arguments_str",
+    "arguments_file": {
+      "flag": "--arguments_file",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "dependency": "file",
+      "repeatable": true,
       "description": "Read argument str(s)."
     },
     "ASSUME_SORT_ORDER": {
-      "flag": "-ASO",
+      "flag": "--ASSUME_SORT_ORDER",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Assume input has this sort order."
     },
     "ASSUME_SORTED": {
-      "flag": "-AS",
+      "flag": "--ASSUME_SORTED",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Assume input is coordinate sorted (deprecated)."
     },
     "BARCODE_TAG": {
       "flag": "--BARCODE_TAG",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Barcode SAM tag."
     },
     "CLEAR_DT": {
       "flag": "--CLEAR_DT",
       "dtype": "bool",
       "default": true,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Clear DT tag from input reads."
     },
     "COMMENT": {
-      "flag": "-CO",
+      "flag": "--COMMENT",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
+      "repeatable": true,
       "description": "Comments to include in output header; repeatable."
     },
     "COMPRESSION_LEVEL": {
       "flag": "--COMPRESSION_LEVEL",
       "dtype": "int",
       "default": 2,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Compression level for compressed strs."
     },
     "CREATE_INDEX": {
       "flag": "--CREATE_INDEX",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Create index when writing VCF or coordinate‑sorted BAM."
     },
-    "CREATE_MD5_str": {
-      "flag": "--CREATE_MD5_str",
+    "CREATE_MD5_FILE": {
+      "flag": "--CREATE_MD5_FILE",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Create MD5 digest for any BAM/FASTQ strs created."
     },
     "DUPLEX_UMI": {
       "flag": "--DUPLEX_UMI",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Treat UMIs as duplex stranded."
     },
     "DUPLICATE_SCORING_STRATEGY": {
-      "flag": "-DS",
+      "flag": "--DUPLICATE_SCORING_STRATEGY",
       "dtype": "str",
       "default": "SUM_OF_BASE_QUALITIES",
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Strategy for choosing non‑duplicate among candidates."
     },
     "FLOW_DUP_STRATEGY": {
       "flag": "--FLOW_DUP_STRATEGY",
       "dtype": "str",
       "default": "FLOW_QUALITY_SUM_STRATEGY",
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Quality summing strategy for flow based reads."
     },
     "FLOW_EFFECTIVE_QUALITY_THRESHOLD": {
       "flag": "--FLOW_EFFECTIVE_QUALITY_THRESHOLD",
       "dtype": "int",
       "default": 15,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Threshold for considering a quality value high enough."
     },
     "FLOW_MODE": {
       "flag": "--FLOW_MODE",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Enable parameters specific to flow based reads."
     },
     "FLOW_Q_IS_KNOWN_END": {
       "flag": "--FLOW_Q_IS_KNOWN_END",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Treat trimmed read end based on quality as known end."
     },
     "FLOW_SKIP_FIRST_N_FLOWS": {
       "flag": "--FLOW_SKIP_FIRST_N_FLOWS",
       "dtype": "int",
       "default": 0,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Skip first N flows when considering duplicates."
     },
     "FLOW_UNPAIRED_END_UNCERTAINTY": {
       "flag": "--FLOW_UNPAIRED_END_UNCERTAINTY",
       "dtype": "int",
       "default": 0,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Max difference of read end position for duplicates."
     },
     "FLOW_UNPAIRED_START_UNCERTAINTY": {
       "flag": "--FLOW_UNPAIRED_START_UNCERTAINTY",
       "dtype": "int",
       "default": 0,
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "Max difference of read start position for duplicates."
     },
     "FLOW_USE_END_IN_UNPAIRED_READS": {
       "flag": "--FLOW_USE_END_IN_UNPAIRED_READS",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Make unpaired read end location significant when considering duplicates."
     },
     "FLOW_USE_UNPAIRED_CLIPPED_END": {
       "flag": "--FLOW_USE_UNPAIRED_CLIPPED_END",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Use clipping position as end position for unpaired reads."
     },
     "help": {
-      "flag": "-h",
+      "flag": "--help",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display help message."
     },
-    "MAX_str_HANDLES_FOR_READ_ENDS_MAP": {
-      "flag": "-MAX_str_HANDLES",
+    "MAX_FILE_HANDLES_FOR_READ_ENDS_MAP": {
+      "flag": "--MAX_FILE_HANDLES_FOR_READ_ENDS_MAP",
       "dtype": "int",
       "default": 8000,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Maximum str handles to keep open for read ends map."
     },
     "MAX_OPTICAL_DUPLICATE_SET_SIZE": {
       "flag": "--MAX_OPTICAL_DUPLICATE_SET_SIZE",
       "dtype": "int",
       "default": 300000,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Maximum size of a duplicate set for optical detection."
     },
     "MAX_RECORDS_IN_RAM": {
       "flag": "--MAX_RECORDS_IN_RAM",
       "dtype": "int",
       "default": 500000,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Number of records stored in RAM before spilling to disk."
     },
     "MAX_SEQUENCES_FOR_DISK_READ_ENDS_MAP": {
-      "flag": "-MAX_SEQS",
+      "flag": "--MAX_SEQUENCES_FOR_DISK_READ_ENDS_MAP",
       "dtype": "int",
       "default": 50000,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Obsolete; read ends always spilled to disk."
     },
     "MOLECULAR_IDENTIFIER_TAG": {
       "flag": "--MOLECULAR_IDENTIFIER_TAG",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "SAM tag to uniquely identify the molecule; requires BARCODE_TAG."
     },
     "OPTICAL_DUPLICATE_PIXEL_DISTANCE": {
       "flag": "--OPTICAL_DUPLICATE_PIXEL_DISTANCE",
       "dtype": "int",
       "default": 100,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Max offset between clusters to consider them optical duplicates."
     },
     "PROGRAM_GROUP_COMMAND_LINE": {
-      "flag": "-PG_COMMAND",
+      "flag": "--PROGRAM_GROUP_COMMAND_LINE",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "CL tag value for PG record."
     },
     "PROGRAM_GROUP_NAME": {
-      "flag": "-PG_NAME",
+      "flag": "--PROGRAM_GROUP_NAME",
       "dtype": "str",
       "default": "MarkDuplicates",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "PN tag value for PG record."
     },
     "PROGRAM_GROUP_VERSION": {
-      "flag": "-PG_VERSION",
+      "flag": "--PROGRAM_GROUP_VERSION",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "VN tag value for PG record."
     },
     "PROGRAM_RECORD_ID": {
-      "flag": "-PG",
+      "flag": "--PROGRAM_RECORD_ID",
       "dtype": "str",
       "default": "MarkDuplicates",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Program record ID for the @PG record(s) created."
     },
     "QUIET": {
       "flag": "--QUIET",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Suppress job‑summary info on stderr."
     },
     "READ_NAME_REGEX": {
       "flag": "--READ_NAME_REGEX",
       "dtype": "str",
       "default": "<optimized capture of last three ':' separated fields as numeric values>",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Regex to extract tile,x,y coordinates from read name."
     },
     "READ_ONE_BARCODE_TAG": {
       "flag": "--READ_ONE_BARCODE_TAG",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "First barcode SAM tag (e.g. BX)."
     },
     "READ_TWO_BARCODE_TAG": {
       "flag": "--READ_TWO_BARCODE_TAG",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Second barcode SAM tag (e.g. BX)."
     },
     "REFERENCE_SEQUENCE": {
-      "flag": "-R",
+      "flag": "--REFERENCE_SEQUENCE",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "dependency": "file",
       "description": "Reference sequence str."
     },
     "REMOVE_DUPLICATES": {
       "flag": "--REMOVE_DUPLICATES",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "If true, do not write duplicates to output."
     },
     "REMOVE_SEQUENCING_DUPLICATES": {
       "flag": "--REMOVE_SEQUENCING_DUPLICATES",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "If true remove sequencing duplicates even if REMOVE_DUPLICATES is false."
     },
     "SORTING_COLLECTION_SIZE_RATIO": {
       "flag": "--SORTING_COLLECTION_SIZE_RATIO",
       "dtype": "float",
       "default": 0.25,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Determines memory footprint of sorting collections."
     },
     "TAG_DUPLICATE_SET_MEMBERS": {
       "flag": "--TAG_DUPLICATE_SET_MEMBERS",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": true,
-      "render": "flag",
       "description": "Tag reads with duplicate set size/index."
     },
     "TAGGING_POLICY": {
       "flag": "--TAGGING_POLICY",
       "dtype": "str",
       "default": "DontTag",
-      "required": false,
-      "affects_output": true,
-      "render": "value",
       "description": "How duplicate types are recorded in the DT tag."
     },
     "TMP_DIR": {
       "flag": "--TMP_DIR",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "repeatable": true,
       "description": "One or more temp directories; repeatable."
     },
     "USE_JDK_DEFLATER": {
-      "flag": "-use_jdk_deflater",
+      "flag": "--USE_JDK_DEFLATER",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Use JDK Deflater for compressed output."
     },
     "USE_JDK_INFLATER": {
-      "flag": "-use_jdk_inflater",
+      "flag": "--USE_JDK_INFLATER",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Use JDK Inflater for compressed input."
     },
     "VALIDATION_STRINGENCY": {
       "flag": "--VALIDATION_STRINGENCY",
       "dtype": "str",
       "default": "STRICT",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Validation stringency for SAM strs read by this program."
     },
     "VERBOSITY": {
       "flag": "--VERBOSITY",
       "dtype": "str",
       "default": "INFO",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Control verbosity of logging."
     },
     "version": {
       "flag": "--version",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display the version number."
     },
     "showHidden": {
       "flag": "--showHidden",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display hidden arguments."
     }
   },
-  "LearnReadOrientationModel": {
+  "Mutect2": {
     "_thread_spec": {
-      "flag": null,
+      "flag": "native_pair_hmm_threads",
       "max_threads": null,
-      "fraction": 1.0,
-      "multi": false,
+      "fraction": 1,
+      "multi": true,
       "required": false,
       "affects_output": false,
-      "description": "Single‑threaded tool.",
+      "description": "Mutect2 does not expose a global thread flag.",
       "render": "value"
     },
     "input": {
-      "flag": "-I",
+      "flag": "--input",
       "dtype": "str",
       "default": null,
+      "dependency": "file",
       "required": true,
-      "affects_output": false,
-      "render": "value",
-      "description": "One or more .tar.gz containing outputs of CollectF1R2Counts."
+      "repeatable": true,
+      "description": "BAM/SAM/CRAM str containing reads; may be given multiple times."
     },
     "output": {
-      "flag": "-O",
+      "flag": "--output",
       "dtype": "str",
       "default": null,
       "required": true,
-      "affects_output": true,
-      "render": "value",
-      "description": "tar.gz of artifact prior tables."
+      "description": "str to which variants should be written."
     },
-    "arguments_str": {
-      "flag": "--arguments_str",
+    "reference": {
+      "flag": "--reference",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Read argument str(s)."
+      "dependency": "file",
+      "required": true,
+      "description": "Reference sequence str."
     },
-    "convergence_threshold": {
-      "flag": "--convergence-threshold",
+    "add_output_sam_program_record": {
+      "flag": "--add-output-sam-program-record",
+      "dtype": "bool",
+      "default": true,
+      "description": "Adds a PG tag to created SAM/BAM/CRAM strs."
+    },
+    "add_output_vcf_command_line": {
+      "flag": "--add-output-vcf-command-line",
+      "dtype": "bool",
+      "default": true,
+      "description": "Adds a command line header line to created VCF strs."
+    },
+    "af_of_alleles_not_in_resource": {
+      "flag": "--af-of-alleles-not-in-resource",
       "dtype": "float",
-      "default": 0.0001,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "EM convergence threshold."
+      "default": -1.0,
+      "description": "Population allele fraction for alleles not in germline resource."
     },
-    "gatk_config_str": {
-      "flag": "--gatk-config-str",
+    "alleles": {
+      "flag": "--alleles",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "GATK configuration str."
+      "dependency": "file",
+      "description": "Set of alleles to force-call regardless of evidence."
     },
-    "gcs_max_retries": {
-      "flag": "-gcs-retries",
+    "annotation": {
+      "flag": "--annotation",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true,
+      "description": "Specific annotations to add to variant calls; repeatable."
+    },
+    "annotation_group": {
+      "flag": "--annotation-group",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true,
+      "description": "Group of annotations to apply; repeatable."
+    },
+    "annotations_to_exclude": {
+      "flag": "--annotations-to-exclude",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true,
+      "description": "Annotations to exclude from variant calls; repeatable."
+    },
+    "arguments_file": {
+      "flag": "--arguments_file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "repeatable": true,
+      "description": "Read argument str(s) and add to command line."
+    },
+    "assembly_region_out": {
+      "flag": "--assembly-region-out",
+      "dtype": "str",
+      "default": null,
+      "description": "Output the assembly region to this IGV formatted str."
+    },
+    "assembly_region_padding": {
+      "flag": "--assembly-region-padding",
+      "dtype": "int",
+      "default": 100,
+      "description": "Padding around each assembly region (bases)."
+    },
+    "base_quality_score_threshold": {
+      "flag": "--base-quality-score-threshold",
+      "dtype": "int",
+      "default": 18,
+      "description": "Bases below this quality will be reduced to minimum."
+    },
+    "callable_depth": {
+      "flag": "--callable-depth",
+      "dtype": "int",
+      "default": 10,
+      "description": "Minimum depth to be considered callable for Mutect stats."
+    },
+    "capture_assembly_failure_bam": {
+      "flag": "--capture-assembly-failure-bam",
+      "dtype": "bool",
+      "default": false
+    },
+    "cloud_index_prefetch_buffer": {
+      "flag": "--cloud-index-prefetch-buffer",
+      "dtype": "int",
+      "default": -1,
+      "description": "Size of cloud‑only prefetch buffer (MB; 0 to disable)."
+    },
+    "cloud_prefetch_buffer": {
+      "flag": "--cloud-prefetch-buffer",
+      "dtype": "int",
+      "default": 40,
+      "description": "Size of cloud‑only prefetch buffer (MB; 0 to disable)."
+    },
+    "create_output_bam_index": {
+      "flag": "--create-output-bam-index",
+      "dtype": "bool",
+      "default": true,
+      "description": "Create a BAM/CRAM index when writing coordinate‑sorted output."
+    },
+    "create_output_bam_md5": {
+      "flag": "--create-output-bam-md5",
+      "dtype": "bool",
+      "default": false,
+      "description": "Create an MD5 digest for any BAM/SAM/CRAM str created."
+    },
+    "create_output_variant_index": {
+      "flag": "--create-output-variant-index",
+      "dtype": "bool",
+      "default": true,
+      "description": "Create a VCF index when writing coordinate‑sorted VCF output."
+    },
+    "create_output_variant_md5": {
+      "flag": "--create-output-variant-md5",
+      "dtype": "bool",
+      "default": false,
+      "description": "Create an MD5 digest for any VCF str created."
+    },
+    "debug_assembly_variants_out": {
+      "flag": "--debug-assembly-variants-out",
+      "dtype": "str",
+      "default": null
+    },
+    "debug_graph_transformations": {
+      "flag": "--debug-graph-transformations",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_artificial_haplotype_recovery": {
+      "flag": "--disable-artificial-haplotype-recovery",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_bam_index_caching": {
+      "flag": "--disable-bam-index-caching",
+      "dtype": "bool",
+      "default": false,
+      "description": "Don't cache BAM indexes."
+    },
+    "disable_read_filter": {
+      "flag": "--disable-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true,
+      "description": "Read filters to be disabled; repeatable."
+    },
+    "disable_sequence_dictionary_validation": {
+      "flag": "--disable-sequence-dictionary-validation",
+      "dtype": "bool",
+      "default": false,
+      "description": "Skip sequence dictionary compatibility checks."
+    },
+    "dont_use_dragstr_pair_hmm_scores": {
+      "flag": "--dont-use-dragstr-pair-hmm-scores",
+      "dtype": "bool",
+      "default": false,
+      "description": "Disable DRAGstr pair‑hmm score even when dragstr‑params‑path provided."
+    },
+    "dont_use_soft_clipped_bases": {
+      "flag": "--dont-use-soft-clipped-bases",
+      "dtype": "bool",
+      "default": false,
+      "description": "Do not analyze soft‑clipped bases in the reads."
+    },
+    "downsampling_stride": {
+      "flag": "--downsampling-stride",
+      "dtype": "int",
+      "default": 1,
+      "description": "Downsample a pool of reads starting within a range of bases."
+    },
+    "dragstr_het_hom_ratio": {
+      "flag": "--dragstr-het-hom-ratio",
+      "dtype": "int",
+      "default": 2,
+      "description": "Het to hom prior ratio used with DRAGstr."
+    },
+    "dragstr_params_path": {
+      "flag": "--dragstr-params-path",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "description": "Location of DRAGstr model parameters for STR error correction."
+    },
+    "enable_dynamic_read_disqualification_for_genotyping": {
+      "flag": "--enable-dynamic-read-disqualification-for-genotyping",
+      "dtype": "bool",
+      "default": false,
+      "description": "Enable less strict read disqualification for low base quality reads."
+    },
+    "enable_legacy_assembly_region_trimming": {
+      "flag": "--enable-legacy-assembly-region-trimming",
+      "dtype": "bool",
+      "default": false
+    },
+    "enable_legacy_graph_cycle_detection": {
+      "flag": "--enable-legacy-graph-cycle-detection",
+      "dtype": "bool",
+      "default": false
+    },
+    "error_correct_reads": {
+      "flag": "--error-correct-reads",
+      "dtype": "bool",
+      "default": false
+    },
+    "error_correction_log_odds": {
+      "flag": "--error-correction-log-odds",
+      "dtype": "float",
+      "default": "-Infinity"
+    },
+    "exclude_intervals": {
+      "flag": "--exclude-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "repeatable": true,
+      "description": "Genomic intervals to exclude; repeatable."
+    },
+    "f1r2_max_depth": {
+      "flag": "--f1r2-max-depth",
+      "dtype": "int",
+      "default": 200,
+      "description": "Sites with depth higher than this value will be grouped."
+    },
+    "f1r2_median_mq": {
+      "flag": "--f1r2-median-mq",
+      "dtype": "int",
+      "default": 50,
+      "description": "Skip sites with median mapping quality below this value."
+    },
+    "f1r2_min_bq": {
+      "flag": "--f1r2-min-bq",
       "dtype": "int",
       "default": 20,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
+      "description": "Exclude bases below this quality from pileup."
+    },
+    "f1r2_tar_gz": {
+      "flag": "--f1r2-tar-gz",
+      "dtype": "str",
+      "default": null,
+      "description": "Tar.gz str to collect F1R2 counts."
+    },
+    "fallback_gga_if_pdhmm_fails": {
+      "flag": "--fallback-gga-if-pdhmm-fails",
+      "dtype": "bool",
+      "default": true
+    },
+    "flow_hmm_engine_flat_deletion_penatly": {
+      "flag": "--flow-hmm-engine-flat-deletion-penatly",
+      "dtype": "int",
+      "default": 45
+    },
+    "flow_hmm_engine_flat_insertion_penatly": {
+      "flag": "--flow-hmm-engine-flat-insertion-penatly",
+      "dtype": "int",
+      "default": 45
+    },
+    "flow_hmm_engine_min_indel_adjust": {
+      "flag": "--flow-hmm-engine-min-indel-adjust",
+      "dtype": "int",
+      "default": 6
+    },
+    "flow_order_for_annotations": {
+      "flag": "--flow-order-for-annotations",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true,
+      "description": "Flow order for this annotation; repeatable."
+    },
+    "founder_id": {
+      "flag": "--founder-id",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true,
+      "description": "Samples representing the population founders; repeatable."
+    },
+    "gatk_config_file": {
+      "flag": "--gatk-config-file",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "description": "A configuration str to use with GATK."
+    },
+    "gcs_max_retries": {
+      "flag": "--gcs-max-retries",
+      "dtype": "int",
+      "default": 20,
       "description": "GCS bucket retry count."
     },
     "gcs_project_for_requester_pays": {
       "flag": "--gcs-project-for-requester-pays",
       "dtype": "str",
-      "default": ".",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Project to bill for requester‑pays buckets."
+      "default": "",
+      "description": "Project to bill when accessing requester‑pays buckets."
     },
-    "help": {
-      "flag": "-h",
+    "genotype_germline_sites": {
+      "flag": "--genotype-germline-sites",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
+      "description": "Call all apparent germline sites (they will be filtered later)."
+    },
+    "genotype_germline_sites_fraction": {
+      "flag": "--genotype-germline-sites-fraction",
+      "dtype": "float",
+      "default": 1.0,
+      "description": "Fraction of germline sites to genotype randomly."
+    },
+    "genotype_pon_sites": {
+      "flag": "--genotype-pon-sites",
+      "dtype": "bool",
+      "default": false,
+      "description": "Call sites in the PoN even though they will be filtered."
+    },
+    "germline_resource": {
+      "flag": "--germline-resource",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "description": "Population VCF of germline sequencing containing allele fractions."
+    },
+    "graph_output": {
+      "flag": "--graph-output",
+      "dtype": "str",
+      "default": null,
+      "description": "Write debug assembly graph information to this str."
+    },
+    "haplotype_debug_histogram_output": {
+      "flag": "--haplotype-debug-histogram-output",
+      "dtype": "str",
+      "default": null
+    },
+    "help": {
+      "flag": "--help",
+      "dtype": "bool",
+      "default": false,
       "description": "Display the help message."
     },
-    "max_depth": {
-      "flag": "--max-depth",
-      "dtype": "int",
-      "default": 200,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Group sites with depth higher than this value."
+    "ignore_itr_artifacts": {
+      "flag": "--ignore-itr-artifacts",
+      "dtype": "bool",
+      "default": false,
+      "description": "Turn off clipping of artifacts near inverted tandem repeats."
     },
-    "num_em_iterations": {
-      "flag": "--num-em-iterations",
+    "initial_tumor_lod": {
+      "flag": "--initial-tumor-lod",
+      "dtype": "float",
+      "default": 2.0,
+      "description": "Log10 odds threshold to consider pileup active."
+    },
+    "interval_exclusion_padding": {
+      "flag": "--interval-exclusion-padding",
+      "dtype": "int",
+      "default": 0,
+      "description": "Padding to add to excluded intervals."
+    },
+    "interval_merging_rule": {
+      "flag": "--interval-merging-rule",
+      "dtype": "str",
+      "default": "ALL",
+      "description": "Rule for merging abutting intervals."
+    },
+    "interval_padding": {
+      "flag": "--interval-padding",
+      "dtype": "int",
+      "default": 0,
+      "description": "Padding to add to included intervals."
+    },
+    "interval_set_rule": {
+      "flag": "--interval-set-rule",
+      "dtype": "str",
+      "default": "UNION",
+      "description": "Set merging approach for interval inputs."
+    },
+    "intervals": {
+      "flag": "--intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "input_aliases": [
+        "targets_padded"
+      ],
+      "repeatable": true,
+      "description": "Genomic intervals over which to operate; repeatable."
+    },
+    "inverted_read_filter": {
+      "flag": "--inverted-read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true,
+      "description": "Inverted read filters; repeatable."
+    },
+    "kmer_length_for_read_error_correction": {
+      "flag": "--kmer-length-for-read-error-correction",
+      "dtype": "int",
+      "default": 25
+    },
+    "lenient": {
+      "flag": "--lenient",
+      "dtype": "bool",
+      "default": false,
+      "description": "Lenient processing of VCF strs."
+    },
+    "make_determined_haps_from_pd_code": {
+      "flag": "--make-determined-haps-from-pd-code",
+      "dtype": "bool",
+      "default": false
+    },
+    "max_assembly_region_size": {
+      "flag": "--max-assembly-region-size",
+      "dtype": "int",
+      "default": 300,
+      "description": "Maximum size of an assembly region."
+    },
+    "max_extension_into_assembly_region_padding_legacy": {
+      "flag": "--max-extension-into-assembly-region-padding-legacy",
+      "dtype": "int",
+      "default": 25
+    },
+    "max_population_af": {
+      "flag": "--max-population-af",
+      "dtype": "float",
+      "default": 0.01,
+      "description": "Maximum population allele frequency in tumor‑only mode."
+    },
+    "max_reads_per_alignment_start": {
+      "flag": "--max-reads-per-alignment-start",
+      "dtype": "int",
+      "default": 50,
+      "description": "Max reads to retain per alignment start; others downsampled."
+    },
+    "max_variants_per_shard": {
+      "flag": "--max-variants-per-shard",
+      "dtype": "int",
+      "default": 0,
+      "description": "Partition VCF output into shards."
+    },
+    "min_assembly_region_size": {
+      "flag": "--min-assembly-region-size",
+      "dtype": "int",
+      "default": 50,
+      "description": "Minimum size of an assembly region."
+    },
+    "min_base_quality_score": {
+      "flag": "--min-base-quality-score",
+      "dtype": "int",
+      "default": 10,
+      "description": "Minimum base quality required for calling."
+    },
+    "min_observations_for_kmer_to_be_solid": {
+      "flag": "--min-observations-for-kmer-to-be-solid",
+      "dtype": "int",
+      "default": 20
+    },
+    "mitochondria_mode": {
+      "flag": "--mitochondria-mode",
+      "dtype": "bool",
+      "default": false,
+      "description": "Mitochondria mode sets emissions and initial LODs to 0."
+    },
+    "native_pair_hmm_threads": {
+      "flag": "--native-pair-hmm-threads",
+      "dtype": "int",
+      "default": 4,
+      "description": "Threads for native pairHMM implementation.",
+      "affects_output": false
+    },
+    "native_pair_hmm_use_double_precision": {
+      "flag": "--native-pair-hmm-use-double-precision",
+      "dtype": "bool",
+      "default": false,
+      "description": "Use double precision in native pairHMM (slower)."
+    },
+    "normal_lod": {
+      "flag": "--normal-lod",
+      "dtype": "float",
+      "default": 2.2,
+      "description": "Log10 odds threshold for calling normal variant non‑germline."
+    },
+    "normal_sample": {
+      "flag": "--normal-sample",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true,
+      "description": "BAM sample name of normal(s); repeatable."
+    },
+    "num_matching_bases_in_dangling_end_to_recover": {
+      "flag": "--num-matching-bases-in-dangling-end-to-recover",
+      "dtype": "int",
+      "default": -1
+    },
+    "output_cram_version": {
+      "flag": "--output-cram-version",
+      "dtype": "str",
+      "default": 3.1
+    },
+    "padding_around_indels": {
+      "flag": "--padding-around-indels",
+      "dtype": "int",
+      "default": 75
+    },
+    "padding_around_snps": {
+      "flag": "--padding-around-snps",
+      "dtype": "int",
+      "default": 20
+    },
+    "padding_around_strs": {
+      "flag": "--padding-around-strs",
+      "dtype": "int",
+      "default": 75
+    },
+    "panel_of_normals": {
+      "flag": "--panel-of-normals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "description": "VCF str of sites observed in normal."
+    },
+    "pcr_indel_qual": {
+      "flag": "--pcr-indel-qual",
+      "dtype": "int",
+      "default": 40,
+      "description": "Phred‑scaled PCR indel qual for overlapping fragments."
+    },
+    "pcr_snv_qual": {
+      "flag": "--pcr-snv-qual",
+      "dtype": "int",
+      "default": 40,
+      "description": "Phred‑scaled PCR SNV qual for overlapping fragments."
+    },
+    "pdhmm_results_file": {
+      "flag": "--pdhmm-results-file",
+      "dtype": "str",
+      "default": null
+    },
+    "pedigree": {
+      "flag": "--pedigree",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "description": "Pedigree str for determining population founders."
+    },
+    "permutect_alt_downsample": {
+      "flag": "--permutect-alt-downsample",
       "dtype": "int",
       "default": 20,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Give up on EM after this many iterations."
+      "description": "Downsample alt reads to this count for Permutect training."
+    },
+    "permutect_non_artifact_ratio": {
+      "flag": "--permutect-non-artifact-ratio",
+      "dtype": "int",
+      "default": 1,
+      "description": "Number of non‑artifact data per artifact datum for Permutect."
+    },
+    "permutect_ref_downsample": {
+      "flag": "--permutect-ref-downsample",
+      "dtype": "int",
+      "default": 10,
+      "description": "Downsample ref reads when generating Permutect dataset."
+    },
+    "permutect_test_dataset": {
+      "flag": "--permutect-test-dataset",
+      "dtype": "str",
+      "default": null,
+      "description": "Destination for Permutect test data collection."
+    },
+    "permutect_test_truth": {
+      "flag": "--permutect-test-truth",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "description": "VCF str of known variants for Permutect test data."
+    },
+    "permutect_training_dataset": {
+      "flag": "--permutect-training-dataset",
+      "dtype": "str",
+      "default": null,
+      "description": "Destination for Permutect training data collection."
+    },
+    "permutect_training_truth": {
+      "flag": "--permutect-training-truth",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "description": "VCF str of known variants for Permutect training data."
+    },
+    "pileup_detection_absolute_alt_depth": {
+      "flag": "--pileup-detection-absolute-alt-depth",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "pileup_detection_bad_read_tolerance": {
+      "flag": "--pileup-detection-bad-read-tolerance",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "pileup_detection_chimeric_read_badness": {
+      "flag": "--pileup-detection-chimeric-read-badness",
+      "dtype": "bool",
+      "default": true
+    },
+    "pileup_detection_edit_distance_read_badness_for_assembly_filtering_threshold": {
+      "flag": "--pileup-detection-edit-distance-read-badness-for-assembly-filtering-threshold",
+      "dtype": "float",
+      "default": 0.12
+    },
+    "pileup_detection_edit_distance_read_badness_threshold": {
+      "flag": "--pileup-detection-edit-distance-read-badness-threshold",
+      "dtype": "float",
+      "default": 0.08
+    },
+    "pileup_detection_enable_indel_pileup_calling": {
+      "flag": "--pileup-detection-enable-indel-pileup-calling",
+      "dtype": "bool",
+      "default": false
+    },
+    "pileup_detection_indel_alt_threshold": {
+      "flag": "--pileup-detection-indel-alt-threshold",
+      "dtype": "float",
+      "default": 0.1
+    },
+    "pileup_detection_proper_pair_read_badness": {
+      "flag": "--pileup-detection-proper-pair-read-badness",
+      "dtype": "bool",
+      "default": true
+    },
+    "pileup_detection_snp_adjacent_to_assembled_indel_range": {
+      "flag": "--pileup-detection-snp-adjacent-to-assembled-indel-range",
+      "dtype": "int",
+      "default": 5
+    },
+    "pileup_detection_snp_alt_threshold": {
+      "flag": "--pileup-detection-snp-alt-threshold",
+      "dtype": "float",
+      "default": 0.1
+    },
+    "pileup_detection_snp_basequality_filter": {
+      "flag": "--pileup-detection-snp-basequality-filter",
+      "dtype": "int",
+      "default": 12
+    },
+    "pileup_detection_template_mean_badness_threshold": {
+      "flag": "--pileup-detection-template-mean-badness-threshold",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "pileup_detection_template_std_badness_threshold": {
+      "flag": "--pileup-detection-template-std-badness-threshold",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "print_pileupcalling_status": {
+      "flag": "--print-pileupcalling-status",
+      "dtype": "bool",
+      "default": false
     },
     "QUIET": {
       "flag": "--QUIET",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Suppress job‑summary info on stderr."
+    },
+    "read_filter": {
+      "flag": "--read-filter",
+      "dtype": "str",
+      "default": null,
+      "repeatable": true,
+      "description": "Read filters to apply; repeatable."
+    },
+    "read_index": {
+      "flag": "--read-index",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "input_aliases": [
+        "bam_indices"
+      ],
+      "repeatable": true,
+      "description": "Indices to use for the read inputs; repeatable."
+    },
+    "read_validation_stringency": {
+      "flag": "--read-validation-stringency",
+      "dtype": "str",
+      "default": "SILENT",
+      "description": "Validation stringency for all SAM/BAM/CRAM/SRA strs."
+    },
+    "seconds_between_progress_updates": {
+      "flag": "--seconds-between-progress-updates",
+      "dtype": "float",
+      "default": 10.0,
+      "description": "Output traversal statistics every N seconds."
+    },
+    "sequence_dictionary": {
+      "flag": "--sequence-dictionary",
+      "dtype": "str",
+      "default": null,
+      "dependency": "file",
+      "description": "Use the given sequence dictionary as master."
+    },
+    "sites_only_vcf_output": {
+      "flag": "--sites-only-vcf-output",
+      "dtype": "bool",
+      "default": false,
+      "description": "Do not emit genotype fields in VCF output."
     },
     "tmp_dir": {
       "flag": "--tmp-dir",
       "dtype": "str",
       "default": null,
-      "required": false,
-      "affects_output": false,
-      "render": "value",
-      "description": "Temporary directory to use."
+      "description": "Temp directory to use."
+    },
+    "tumor_lod_to_emit": {
+      "flag": "--tumor-lod-to-emit",
+      "dtype": "float",
+      "default": 3.0,
+      "description": "Log10 odds threshold to emit variant to VCF."
+    },
+    "tumor_sample": {
+      "flag": "--tumor-sample",
+      "dtype": "str",
+      "default": null,
+      "description": "[DEPRECATED] BAM sample name of tumor."
     },
     "use_jdk_deflater": {
-      "flag": "-jdk-deflater",
+      "flag": "--use-jdk-deflater",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Use the JdkDeflater instead of IntelDeflater."
+      "description": "Use JDK Deflater instead of IntelDeflater."
     },
     "use_jdk_inflater": {
-      "flag": "-jdk-inflater",
+      "flag": "--use-jdk-inflater",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
-      "description": "Use the JdkInflater instead of IntelInflater."
+      "description": "Use JDK Inflater instead of IntelInflater."
+    },
+    "use_pdhmm": {
+      "flag": "--use-pdhmm",
+      "dtype": "bool",
+      "default": false,
+      "description": "Enable PDHMM haplotype generation."
     },
     "verbosity": {
       "flag": "--verbosity",
       "dtype": "str",
       "default": "INFO",
-      "required": false,
-      "affects_output": false,
-      "render": "value",
       "description": "Control verbosity of logging."
     },
     "version": {
       "flag": "--version",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display the version number."
+    },
+    "active_probability_threshold": {
+      "flag": "--active-probability-threshold",
+      "dtype": "float",
+      "default": 0.002
+    },
+    "adaptive_pruning_initial_error_rate": {
+      "flag": "--adaptive-pruning-initial-error-rate",
+      "dtype": "float",
+      "default": 0.001
+    },
+    "allele_informative_reads_overlap_margin": {
+      "flag": "--allele-informative-reads-overlap-margin",
+      "dtype": "int",
+      "default": 2
+    },
+    "allow_non_unique_kmers_in_ref": {
+      "flag": "--allow-non-unique-kmers-in-ref",
+      "dtype": "bool",
+      "default": false
+    },
+    "alm_interval": {
+      "flag": "--alm-interval",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval"
+    },
+    "alm_path": {
+      "flag": "--alm-path",
+      "dtype": "str",
+      "default": null
+    },
+    "artifical_haplotype_filtering_kmer_size": {
+      "flag": "--artifical-haplotype-filtering-kmer-size",
+      "dtype": "int",
+      "default": 10
+    },
+    "bam_output": {
+      "flag": "--bam-output",
+      "dtype": "str",
+      "default": null
+    },
+    "bam_writer_type": {
+      "flag": "--bam-writer-type",
+      "dtype": "str",
+      "default": "CALLED_HAPLOTYPES"
+    },
+    "base_qual_correction_factor": {
+      "flag": "--base-qual-correction-factor",
+      "dtype": "int",
+      "default": 5
+    },
+    "debug_assembly": {
+      "flag": "--debug-assembly",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_adaptive_pruning": {
+      "flag": "--disable-adaptive-pruning",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_cap_base_qualities_to_map_quality": {
+      "flag": "--disable-cap-base-qualities-to-map-quality",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_symmetric_hmm_normalizing": {
+      "flag": "--disable-symmetric-hmm-normalizing",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_tool_default_annotations": {
+      "flag": "--disable-tool-default-annotations",
+      "dtype": "bool",
+      "default": false
+    },
+    "disable_tool_default_read_filters": {
+      "flag": "--disable-tool-default-read-filters",
+      "dtype": "bool",
+      "default": false
+    },
+    "dont_increase_kmer_sizes_for_cycles": {
+      "flag": "--dont-increase-kmer-sizes-for-cycles",
+      "dtype": "bool",
+      "default": false
+    },
+    "dragen_pd_pair_hmm_implementation": {
+      "flag": "--dragen-pd-pair-hmm-implementation",
+      "dtype": "str",
+      "default": "FASTEST_AVAILABLE"
+    },
+    "dynamic_read_disqualification_threshold": {
+      "flag": "--dynamic-read-disqualification-threshold",
+      "dtype": "float",
+      "default": 1.0
+    },
+    "emit_ref_confidence": {
+      "flag": "--emit-ref-confidence",
+      "dtype": "str",
+      "default": "NONE"
+    },
+    "enable_all_annotations": {
+      "flag": "--enable-all-annotations",
+      "dtype": "bool",
+      "default": false
+    },
+    "exact_matching": {
+      "flag": "--exact-matching",
+      "dtype": "bool",
+      "default": false
+    },
+    "expected_mismatch_rate_for_read_disqualification": {
+      "flag": "--expected-mismatch-rate-for-read-disqualification",
+      "dtype": "float",
+      "default": 0.02
+    },
+    "flow_assembly_collapse_hmer_size": {
+      "flag": "--flow-assembly-collapse-hmer-size",
+      "dtype": "int",
+      "default": 0
+    },
+    "flow_assembly_collapse_partial_mode": {
+      "flag": "--flow-assembly-collapse-partial-mode",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_disallow_probs_larger_than_call": {
+      "flag": "--flow-disallow-probs-larger-than-call",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_fill_empty_bins_value": {
+      "flag": "--flow-fill-empty-bins-value",
+      "dtype": "float",
+      "default": 0.001
+    },
+    "flow_filter_alleles": {
+      "flag": "--flow-filter-alleles",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_filter_alleles_debug_graphs": {
+      "flag": "--flow-filter-alleles-debug-graphs",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_filter_alleles_qual_threshold": {
+      "flag": "--flow-filter-alleles-qual-threshold",
+      "dtype": "float",
+      "default": 30.0
+    },
+    "flow_filter_alleles_sor_threshold": {
+      "flag": "--flow-filter-alleles-sor-threshold",
+      "dtype": "float",
+      "default": 3.0
+    },
+    "flow_filter_lone_alleles": {
+      "flag": "--flow-filter-lone-alleles",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_likelihood_optimized_comp": {
+      "flag": "--flow-likelihood-optimized-comp",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_likelihood_parallel_threads": {
+      "flag": "--flow-likelihood-parallel-threads",
+      "dtype": "int",
+      "default": 0
+    },
+    "flow_lump_probs": {
+      "flag": "--flow-lump-probs",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_matrix_mods": {
+      "flag": "--flow-matrix-mods",
+      "dtype": "str",
+      "default": null
+    },
+    "flow_mode": {
+      "flag": "--flow-mode",
+      "dtype": "str",
+      "default": "NONE"
+    },
+    "flow_order_cycle_length": {
+      "flag": "--flow-order-cycle-length",
+      "dtype": "int",
+      "default": 4
+    },
+    "flow_probability_scaling_factor": {
+      "flag": "--flow-probability-scaling-factor",
+      "dtype": "int",
+      "default": 10
+    },
+    "flow_quantization_bins": {
+      "flag": "--flow-quantization-bins",
+      "dtype": "int",
+      "default": 121
+    },
+    "flow_remove_non_single_base_pair_indels": {
+      "flag": "--flow-remove-non-single-base-pair-indels",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_remove_one_zero_probs": {
+      "flag": "--flow-remove-one-zero-probs",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_report_insertion_or_deletion": {
+      "flag": "--flow-report-insertion-or-deletion",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_retain_max_n_probs_base_format": {
+      "flag": "--flow-retain-max-n-probs-base-format",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_symmetric_indel_probs": {
+      "flag": "--flow-symmetric-indel-probs",
+      "dtype": "bool",
+      "default": false
+    },
+    "flow_use_t0_tag": {
+      "flag": "--flow-use-t0-tag",
+      "dtype": "bool",
+      "default": false
+    },
+    "force_active": {
+      "flag": "--force-active",
+      "dtype": "bool",
+      "default": false
+    },
+    "force_call_filtered_alleles": {
+      "flag": "--force-call-filtered-alleles",
+      "dtype": "bool",
+      "default": false
+    },
+    "gvcf_lod_band": {
+      "flag": "--gvcf-lod-band",
+      "dtype": "float",
+      "default": [
+        -2.5,
+        -2.0,
+        -1.5,
+        -1.0,
+        -0.5,
+        0.0,
+        0.5,
+        1.0
+      ],
+      "repeatable": true
+    },
+    "independent_mates": {
+      "flag": "--independent-mates",
+      "dtype": "bool",
+      "default": false
+    },
+    "keep_boundary_flows": {
+      "flag": "--keep-boundary-flows",
+      "dtype": "bool",
+      "default": false
+    },
+    "kmer_size": {
+      "flag": "--kmer-size",
+      "dtype": "int",
+      "default": [
+        10,
+        25
+      ],
+      "repeatable": true
+    },
+    "likelihood_calculation_engine": {
+      "flag": "--likelihood-calculation-engine",
+      "dtype": "str",
+      "default": "PairHMM"
+    },
+    "linked_de_bruijn_graph": {
+      "flag": "--linked-de-bruijn-graph",
+      "dtype": "bool",
+      "default": false
+    },
+    "max_mnp_distance": {
+      "flag": "--max-mnp-distance",
+      "dtype": "int",
+      "default": 1
+    },
+    "max_num_haplotypes_in_population": {
+      "flag": "--max-num-haplotypes-in-population",
+      "dtype": "int",
+      "default": 128
+    },
+    "max_prob_propagation_distance": {
+      "flag": "--max-prob-propagation-distance",
+      "dtype": "int",
+      "default": 50
+    },
+    "max_suspicious_reads_per_alignment_start": {
+      "flag": "--max-suspicious-reads-per-alignment-start",
+      "dtype": "int",
+      "default": 0
+    },
+    "max_unpruned_variants": {
+      "flag": "--max-unpruned-variants",
+      "dtype": "int",
+      "default": 100
+    },
+    "min_dangling_branch_length": {
+      "flag": "--min-dangling-branch-length",
+      "dtype": "int",
+      "default": 4
+    },
+    "min_pruning": {
+      "flag": "--min-pruning",
+      "dtype": "int",
+      "default": 2
+    },
+    "minimum_allele_fraction": {
+      "flag": "--minimum-allele-fraction",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "native_dragen_pd_pair_avx_level": {
+      "flag": "--native-dragen-pd-pair-avx-level",
+      "dtype": "str",
+      "default": "FASTEST_AVAILABLE"
+    },
+    "native_dragen_pd_pair_hmm_threads": {
+      "flag": "--native-dragen-pd-pair-hmm-threads",
+      "dtype": "int",
+      "default": 8
+    },
+    "native_dragen_pd_pair_memory_limit": {
+      "flag": "--native-dragen-pd-pair-memory-limit",
+      "dtype": "int",
+      "default": 1024
+    },
+    "native_dragen_pd_pair_open_mp_settings": {
+      "flag": "--native-dragen-pd-pair-open-mp-settings",
+      "dtype": "str",
+      "default": "FASTEST_AVAILABLE"
+    },
+    "num_artificial_haplotypes_to_add_per_allele": {
+      "flag": "--num-artificial-haplotypes-to-add-per-allele",
+      "dtype": "int",
+      "default": 5
+    },
+    "num_pruning_samples": {
+      "flag": "--num-pruning-samples",
+      "dtype": "int",
+      "default": 1
+    },
+    "override_fragment_softclip_check": {
+      "flag": "--override-fragment-softclip-check",
+      "dtype": "bool",
+      "default": false
+    },
+    "pair_hmm_gap_continuation_penalty": {
+      "flag": "--pair-hmm-gap-continuation-penalty",
+      "dtype": "int",
+      "default": 10
+    },
+    "pair_hmm_implementation": {
+      "flag": "--pair-hmm-implementation",
+      "dtype": "str",
+      "default": "FASTEST_AVAILABLE"
+    },
+    "pair_hmm_results_file": {
+      "flag": "--pair-hmm-results-file",
+      "dtype": "str",
+      "default": null
+    },
+    "pcr_indel_model": {
+      "flag": "--pcr-indel-model",
+      "dtype": "str",
+      "default": "CONSERVATIVE"
+    },
+    "permutect_dataset_mode": {
+      "flag": "--permutect-dataset-mode",
+      "dtype": "str",
+      "default": "ILLUMINA"
+    },
+    "phred_scaled_global_read_mismapping_rate": {
+      "flag": "--phred-scaled-global-read-mismapping-rate",
+      "dtype": "int",
+      "default": 45
+    },
+    "pileup_detection": {
+      "flag": "--pileup-detection",
+      "dtype": "bool",
+      "default": false
+    },
+    "pileup_detection_active_region_phred_threshold": {
+      "flag": "--pileup-detection-active-region-phred-threshold",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "pileup_detection_filter_assembly_alt_bad_read_tolerance": {
+      "flag": "--pileup-detection-filter-assembly-alt-bad-read-tolerance",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "pruning_lod_threshold": {
+      "flag": "--pruning-lod-threshold",
+      "dtype": "float",
+      "default": 2.302585092994046
+    },
+    "pruning_seeding_lod_threshold": {
+      "flag": "--pruning-seeding-lod-threshold",
+      "dtype": "float",
+      "default": 9.210340371976184
+    },
+    "recover_all_dangling_branches": {
+      "flag": "--recover-all-dangling-branches",
+      "dtype": "bool",
+      "default": false
+    },
+    "reference_model_deletion_quality": {
+      "flag": "--reference-model-deletion-quality",
+      "dtype": "int",
+      "default": 30
     },
     "showHidden": {
       "flag": "--showHidden",
       "dtype": "bool",
       "default": false,
-      "required": false,
-      "affects_output": false,
-      "render": "flag",
       "description": "Display hidden arguments."
+    },
+    "smith_waterman": {
+      "flag": "--smith-waterman",
+      "dtype": "str",
+      "default": "FASTEST_AVAILABLE"
+    },
+    "smith_waterman_dangling_end_gap_extend_penalty": {
+      "flag": "--smith-waterman-dangling-end-gap-extend-penalty",
+      "dtype": "int",
+      "default": -6
+    },
+    "smith_waterman_dangling_end_gap_open_penalty": {
+      "flag": "--smith-waterman-dangling-end-gap-open-penalty",
+      "dtype": "int",
+      "default": -110
+    },
+    "smith_waterman_dangling_end_match_value": {
+      "flag": "--smith-waterman-dangling-end-match-value",
+      "dtype": "int",
+      "default": 25
+    },
+    "smith_waterman_dangling_end_mismatch_penalty": {
+      "flag": "--smith-waterman-dangling-end-mismatch-penalty",
+      "dtype": "int",
+      "default": -50
+    },
+    "smith_waterman_haplotype_to_reference_gap_extend_penalty": {
+      "flag": "--smith-waterman-haplotype-to-reference-gap-extend-penalty",
+      "dtype": "int",
+      "default": -11
+    },
+    "smith_waterman_haplotype_to_reference_gap_open_penalty": {
+      "flag": "--smith-waterman-haplotype-to-reference-gap-open-penalty",
+      "dtype": "int",
+      "default": -260
+    },
+    "smith_waterman_haplotype_to_reference_match_value": {
+      "flag": "--smith-waterman-haplotype-to-reference-match-value",
+      "dtype": "int",
+      "default": 200
+    },
+    "smith_waterman_haplotype_to_reference_mismatch_penalty": {
+      "flag": "--smith-waterman-haplotype-to-reference-mismatch-penalty",
+      "dtype": "int",
+      "default": -150
+    },
+    "smith_waterman_read_to_haplotype_gap_extend_penalty": {
+      "flag": "--smith-waterman-read-to-haplotype-gap-extend-penalty",
+      "dtype": "int",
+      "default": -5
+    },
+    "smith_waterman_read_to_haplotype_gap_open_penalty": {
+      "flag": "--smith-waterman-read-to-haplotype-gap-open-penalty",
+      "dtype": "int",
+      "default": -30
+    },
+    "smith_waterman_read_to_haplotype_match_value": {
+      "flag": "--smith-waterman-read-to-haplotype-match-value",
+      "dtype": "int",
+      "default": 10
+    },
+    "smith_waterman_read_to_haplotype_mismatch_penalty": {
+      "flag": "--smith-waterman-read-to-haplotype-mismatch-penalty",
+      "dtype": "int",
+      "default": -15
+    },
+    "soft_clip_low_quality_ends": {
+      "flag": "--soft-clip-low-quality-ends",
+      "dtype": "bool",
+      "default": false
+    },
+    "trim_to_haplotype": {
+      "flag": "--trim-to-haplotype",
+      "dtype": "bool",
+      "default": true
+    },
+    "use_pdhmm_overlap_optimization": {
+      "flag": "--use-pdhmm-overlap-optimization",
+      "dtype": "bool",
+      "default": false
+    },
+    "dirichlet_keep_prior_in_count": {
+      "flag": "--dirichlet-keep-prior-in-count",
+      "dtype": "bool",
+      "default": false
+    },
+    "dirichlet_prior_pseudo_count": {
+      "flag": "--dirichlet-prior-pseudo-count",
+      "dtype": "float",
+      "default": 1.0
+    },
+    "pseudo_count_weight_decay_rate": {
+      "flag": "--pseudo-count-weight-decay-rate",
+      "dtype": "float",
+      "default": 1.0
+    },
+    "assembly_complexity_reference_mode": {
+      "flag": "--assembly-complexity-reference-mode",
+      "dtype": "bool",
+      "default": false
+    },
+    "denovo_depth_threshold": {
+      "flag": "--denovo-depth-threshold",
+      "dtype": "int",
+      "default": 0
+    },
+    "denovo_parent_gq_threshold": {
+      "flag": "--denovo-parent-gq-threshold",
+      "dtype": "int",
+      "default": 20
+    },
+    "allow_old_rms_mapping_quality_annotation_data": {
+      "flag": "--allow-old-rms-mapping-quality-annotation-data",
+      "dtype": "bool",
+      "default": false
+    },
+    "ambig_filter_bases": {
+      "flag": "--ambig-filter-bases",
+      "dtype": "int",
+      "default": null
+    },
+    "ambig_filter_frac": {
+      "flag": "--ambig-filter-frac",
+      "dtype": "float",
+      "default": 0.05
+    },
+    "max_clipped_bases": {
+      "flag": "--max-clipped-bases",
+      "dtype": "int",
+      "default": 1000
+    },
+    "read_filter_max_hmer": {
+      "flag": "--read-filter-max-hmer",
+      "dtype": "int",
+      "default": 12
+    },
+    "max_fragment_length": {
+      "flag": "--max-fragment-length",
+      "dtype": "int",
+      "default": 1000000
+    },
+    "min_fragment_length": {
+      "flag": "--min-fragment-length",
+      "dtype": "int",
+      "default": 0
+    },
+    "keep_intervals": {
+      "flag": "--keep-intervals",
+      "dtype": "str",
+      "default": null,
+      "dependency": "interval",
+      "required": true,
+      "repeatable": true
+    },
+    "read_filter_expression": {
+      "flag": "--read-filter-expression",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "library": {
+      "flag": "--library",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "maximum_mapping_quality": {
+      "flag": "--maximum-mapping-quality",
+      "dtype": "int",
+      "default": null
+    },
+    "minimum_mapping_quality": {
+      "flag": "--minimum-mapping-quality",
+      "dtype": "int",
+      "default": 20
+    },
+    "mate_too_distant_length": {
+      "flag": "--mate-too-distant-length",
+      "dtype": "int",
+      "default": 1000
+    },
+    "dont_require_soft_clips_both_ends": {
+      "flag": "--dont-require-soft-clips-both-ends",
+      "dtype": "bool",
+      "default": false
+    },
+    "filter_too_short": {
+      "flag": "--filter-too-short",
+      "dtype": "int",
+      "default": 30
+    },
+    "platform_filter_name": {
+      "flag": "--platform-filter-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "black_listed_lanes": {
+      "flag": "--black-listed-lanes",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "read_group_black_list": {
+      "flag": "--read-group-black-list",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_read_group": {
+      "flag": "--keep-read-group",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "max_read_length": {
+      "flag": "--max-read-length",
+      "dtype": "int",
+      "default": 2147483647
+    },
+    "min_read_length": {
+      "flag": "--min-read-length",
+      "dtype": "int",
+      "default": 30
+    },
+    "read_name": {
+      "flag": "--read-name",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "keep_reverse_strand_only": {
+      "flag": "--keep-reverse-strand-only",
+      "dtype": "bool",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag": {
+      "flag": "--read-filter-tag",
+      "dtype": "str",
+      "default": null,
+      "required": true
+    },
+    "read_filter_tag_comp": {
+      "flag": "--read-filter-tag-comp",
+      "dtype": "float",
+      "default": 0.0
+    },
+    "read_filter_tag_op": {
+      "flag": "--read-filter-tag-op",
+      "dtype": "str",
+      "default": "EQUAL"
+    },
+    "sample": {
+      "flag": "--sample",
+      "dtype": "str",
+      "default": null,
+      "required": true,
+      "repeatable": true
+    },
+    "max_soft_clipped_leading_trailing_ratio": {
+      "flag": "--max-soft-clipped-leading-trailing-ratio",
+      "dtype": "float",
+      "default": null
+    },
+    "max_soft_clipped_ratio": {
+      "flag": "--max-soft-clipped-ratio",
+      "dtype": "float",
+      "default": null
     }
   }
 }
