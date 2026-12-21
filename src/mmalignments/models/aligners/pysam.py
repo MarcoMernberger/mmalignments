@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -14,6 +13,7 @@ import plotly.graph_objects as go
 import pysam
 
 from mmalignments.models.artifacts import ArtifactSet
+from mmalignments.models.callers.candidates import _selection_rows
 from mmalignments.models.elements import Element, TableElement, element
 from mmalignments.models.overlay import ElementTag
 from mmalignments.models.specs import Runnable
@@ -262,8 +262,7 @@ def _count_alleles(
 class Pysam:
     """Build blockwise Mutect2 candidate and BAM-read-count Elements.
 
-    Candidate variants are the union of records in the supplied, single-sample
-    Mutect2 VCFs. Every candidate is then counted in every BAM for the block,
+    Candidate variants include discovery PASS alleles and manual targets. Every candidate is then counted in every BAM for the block,
     irrespective of whether that sample called it. Reads failing mapping/base
     quality or alignment-flag filters are excluded. Duplicate-marked reads are
     retained by default, which is appropriate for the current amplicon workflow.
@@ -286,78 +285,60 @@ class Pysam:
         samples: Sequence[str],
         block: str | int,
         outdir: Path = Path("results/mutation_frequencies"),
+        manual: Path | None = None,
     ) -> TableElement:
-        """Create a per-block union table and record each sample's call status.
+        """Select discovery PASS alleles and manual targets, retaining an audit.
 
-        The table contains one row per ``chrom/pos/ref/alt`` allele, the names
-        of calling samples, a JSON mapping of each sample's VCF filter labels,
-        and one ``called_<sample>`` boolean column per block sample. VCF records
-        are intentionally read before Mutect2 filtering so low-confidence
-        candidates are not silently lost; their filter labels remain available
-        for review.
+        Parameters
+        ----------
+        mutect_elements : sequence of Element
+            Normalized, filtered single-sample discovery VCFs.
+        samples : sequence of str
+            Sample names matching the VCF headers and element roots.
+        block : str or int
+            Group within which a single qualifying sample is sufficient.
+        outdir : Path
+            Destination of the selected and complete tables.
+        manual : Path or None
+            Optional TSV containing chrom, pos, ref, alt and reason.
+
+        Returns
+        -------
+        TableElement
+            Selected manifest with the complete discovery audit as an artifact.
         """
         ordered_mutects = _validate_samples(mutect_elements, samples)
         sample_names = list(samples)
-        columns = _CANDIDATE_COLUMNS + [f"called_{sample}" for sample in sample_names]
+        columns = (
+            _CANDIDATE_COLUMNS
+            + [
+                "allele_filters_by_sample",
+                "passing_samples",
+                "candidate_origin",
+                "manual_reasons",
+                "phase_relationships",
+            ]
+            + [f"called_{sample}" for sample in sample_names]
+        )
         outdir = Path(outdir)
         table_path = outdir / f"{_safe_name(block)}_candidate_variants.tsv"
+        audit = outdir / f"{_safe_name(block)}_candidate_audit.tsv"
+        paths = {
+            name: _artifact_path(el, "vcf")
+            for name, el in zip(sample_names, ordered_mutects)
+        }
 
         def run() -> None:
-            calls: dict[tuple[str, int, str, str], dict[str, str]] = defaultdict(dict)
-            for sample, mutect in zip(sample_names, ordered_mutects):
-                vcf_path = _artifact_path(mutect, "vcf")
-                with pysam.VariantFile(str(vcf_path)) as variants:
-                    for record in variants:
-                        for alt in record.alts or ():
-                            if alt == "*":
-                                continue
-                            if alt.startswith("<"):
-                                raise ValueError(
-                                    f"Cannot count symbolic allele {alt!r} at "
-                                    f"{record.contig}:{record.pos} from {vcf_path}."
-                                )
-                            key = (
-                                record.contig,
-                                int(record.pos),
-                                record.ref.upper(),
-                                alt.upper(),
-                            )
-                            filters = tuple(record.filter.keys())
-                            calls[key][sample] = (
-                                ";".join(filters) if filters else "PASS"
-                            )
+            rows = _selection_rows(paths, str(block), manual)
+            frame = pd.DataFrame.from_records(rows, columns=columns)
+            write_frame(frame, audit, index=False)
+            write_frame(
+                frame.loc[frame["candidate_origin"] != "excluded"],
+                table_path,
+                index=False,
+            )
 
-            records: list[dict[str, object]] = []
-            for (chrom, pos, ref, alt), filters_by_sample in sorted(calls.items()):
-                mutation_id = f"{chrom}:{pos}:{ref}>{alt}"
-                row: dict[str, object] = {
-                    "block": str(block),
-                    "mutation_id": mutation_id,
-                    "chrom": chrom,
-                    "pos": pos,
-                    "ref": ref,
-                    "alt": alt,
-                    "called_samples": json.dumps(
-                        [
-                            sample
-                            for sample in sample_names
-                            if sample in filters_by_sample
-                        ]
-                    ),
-                    "filters_by_sample": json.dumps(filters_by_sample, sort_keys=True),
-                }
-                row.update(
-                    {
-                        f"called_{sample}": sample in filters_by_sample
-                        for sample in sample_names
-                    }
-                )
-                records.append(row)
-
-            frame = pd.DataFrame.from_records(records, columns=columns)
-            write_frame(frame, table_path, index=False)
-
-        run = depends(_artifact_path, read_frame, write_frame)(run)
+        run = depends(_selection_rows, write_frame)(run)
         tag = ElementTag(
             root=f"block_{_safe_name(block)}",
             level=1,
@@ -367,13 +348,18 @@ class Pysam:
             omics=Omics.DNA,
             flag="mutect_candidates",
         )
-        inputs = tuple(_artifact_path(mutect, "vcf") for mutect in ordered_mutects)
+        inputs = (*paths.values(), *((manual,) if manual is not None else ()))
         return TableElement(
             Element.generate_key(tag, "pysam", "collect_mutations", suffix=str(block)),
             Runnable(run, display=f"pysam collect_mutations(block={block})"),
             tag=tag,
-            artifacts=ArtifactSet(table_path, primary_name="tsv"),
-            determinants=(f"block={block}", *sample_names),
+            artifacts=ArtifactSet(table_path, primary_name="tsv", audit=audit),
+            determinants=(
+                "pass_manual_v1",
+                f"manual={manual}",
+                f"block={block}",
+                *sample_names,
+            ),
             inputs=inputs,
             pres=tuple(ordered_mutects),
         )
@@ -543,8 +529,7 @@ class Pysam:
             missing_columns = sorted(required - set(frame.columns))
             if missing_columns:
                 raise ValueError(
-                    f"Counts table {counts_path} is missing columns: "
-                    f"{missing_columns}."
+                    f"Counts table {counts_path} is missing columns: {missing_columns}."
                 )
             vaf_label = "Fragment VAF (%)" if "fragment_depth" in frame else "VAF (%)"
             if frame.empty:
@@ -575,6 +560,9 @@ class Pysam:
                             "fragment_depth",
                             "af_percent",
                             "mutect_filter",
+                            "discovery_mutect_filter",
+                            "measurement_state",
+                            "representation",
                             "called_by_mutect",
                         )
                         if column in frame.columns

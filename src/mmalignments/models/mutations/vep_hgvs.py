@@ -534,7 +534,9 @@ class VEPAnnotator(External):
                 f"Expected a human GRCh assembly, got {assembly!r}"
             )
         self.reference = genome.fasta.resolve()
+        print(f"Reference FASTA: {self.reference}", self.reference.exists())
         self.index = genome.fai.resolve()
+        print(f"FASTA index: {self.index}", self.index.exists())
         self.cache = Path(cache_dir).resolve()
         self.release = str(genome.revision)
         if not self.reference.is_file() or not self.index.is_file():

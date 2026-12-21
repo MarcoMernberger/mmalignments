@@ -75,6 +75,20 @@ def _annotate_fragment_record(line: str) -> str:
     if len(fields) < 10:
         return line
     format_keys = fields[8].split(":")
+    if len(fields) == 10 and "AD" in format_keys:
+        values_ad = (
+            dict(zip(format_keys, fields[9].split(":"))).get("AD", ".").split(",")
+        )
+        if len(values_ad) == 1 + len(fields[4].split(",")) and all(
+            x.isdecimal() for x in values_ad
+        ):
+            existing = [
+                x
+                for x in fields[7].split(";")
+                if x not in {"", "."} and not x.startswith("TOTAL_AD=")
+            ]
+            fields[7] = ";".join([*existing, f"TOTAL_AD={sum(map(int, values_ad))}"])
+            line = "\t".join(fields)
     if "FAD" not in format_keys:
         return line
 
@@ -118,6 +132,10 @@ def _annotate_fragment_vafs(input_vcf: Path, annotated_vcf: Path) -> Path:
         for line in handle:
             if line.startswith("#CHROM\t"):
                 for prefix, definition in (
+                    (
+                        "##INFO=<ID=TOTAL_AD,",
+                        '##INFO=<ID=TOTAL_AD,Number=1,Type=Integer,Description="Single-sample informative read depth before splitting">',
+                    ),
                     ("##INFO=<ID=TOTAL_FAD,", _TOTAL_FAD_HEADER),
                     ("##FORMAT=<ID=FRAG_VAF,", _FRAG_VAF_HEADER),
                 ):
@@ -486,6 +504,7 @@ class BCFtools(External):
             resolved_tag,
             self.version_name,
             "normalize",
+            on=called.key,
             reference_fasta=reference,
             multiallelic=multiallelic,
         )
@@ -555,6 +574,8 @@ class BCFtools(External):
 
         arguments = [
             "norm",
+            "--old-rec-tag",
+            "ORIGINAL_RECORD",
             "-f",
             str(reference),
             "-m",

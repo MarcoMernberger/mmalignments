@@ -44,7 +44,6 @@ from typing import Callable, Sequence, TYPE_CHECKING
 from mmalignments.models.elements import Element, ElementTag, Runnable, element
 from mmalignments.models.tags import Method, Omics, Stage, State
 from mmalignments.services.environment import hostname, prebuilt_path
-from mmalignments.services.io import parents
 
 if TYPE_CHECKING:
     pass
@@ -61,6 +60,7 @@ def _default_prebuild_root() -> Path:
             "to EnsemblGenome."
         )
     return Path(root) / "ppg2" / hostname() / "ensembl"
+
 
 # ---------------------------------------------------------------------------
 # Known Ensembl assembly names (avoids a REST call in the common case).
@@ -535,7 +535,9 @@ def _ppg2_histories() -> list[dict[str, str]]:
     return histories
 
 
-def _history_file(history: dict[str, str], group_dir: Path, filename: str) -> Path | None:
+def _history_file(
+    history: dict[str, str], group_dir: Path, filename: str
+) -> Path | None:
     digest = history.get(str(group_dir))
     if not digest or not re.fullmatch(r"[0-9a-fA-F]{128}", digest):
         return None
@@ -604,15 +606,16 @@ def _pick_entry(names: Sequence[str], patterns: Sequence[str], url: str) -> str:
     )
 
 
-def _download(
-    url: str, dest: Path, gunzip: bool, append: Sequence[Path] = ()
-) -> None:
+def _download(url: str, dest: Path, gunzip: bool, append: Sequence[Path] = ()) -> None:
     """Download ``url`` to ``dest`` atomically and record the source in ``.url``."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + ".downloading")
     logger.info("Downloading %s -> %s", url, dest)
     try:
-        with urllib.request.urlopen(url, timeout=300) as resp, open(tmp, "wb") as out:  # noqa: S310
+        with (
+            urllib.request.urlopen(url, timeout=300) as resp,
+            open(tmp, "wb") as out,
+        ):  # noqa: S310
             if gunzip:
                 with gzip.GzipFile(fileobj=resp) as gz:  # type: ignore[arg-type]
                     shutil.copyfileobj(gz, out)
@@ -788,10 +791,12 @@ class EnsemblGenome(GenomeBase):
                 if _usable(prebuilt):
                     self._paths[item] = prebuilt
                     return prebuilt
-            group_dir = self.base / spec.group
-            fresh = group_dir / "by_element" / str(self.revision) / spec.filename
-            found = None if _usable(fresh) else _find_existing(
-                group_dir, spec, self.revision
+            group_dir = self.base  # / spec.group
+            fresh = group_dir / spec.filename  # / "by_element" / str(self.revision)
+            found = (
+                None
+                if _usable(fresh)
+                else _find_existing(group_dir, spec, self.revision)
             )
             self._paths[item] = found or fresh
         return self._paths[item]
@@ -863,7 +868,9 @@ class EnsemblGenome(GenomeBase):
     # Elements
     # ------------------------------------------------------------------
 
-    def _tag(self, item: str, omics: Omics, state: State = State.DOWNLOAD) -> ElementTag:
+    def _tag(
+        self, item: str, omics: Omics, state: State = State.DOWNLOAD
+    ) -> ElementTag:
         return ElementTag(
             root=self.name,
             level=0,
@@ -936,7 +943,9 @@ class EnsemblGenome(GenomeBase):
             def run() -> None:
                 if not _usable(dest):
                     listing_url = _read_base_url(server_file) + spec.remote_dir
-                    entry = _pick_entry(_list_directory(listing_url), patterns, listing_url)
+                    entry = _pick_entry(
+                        _list_directory(listing_url), patterns, listing_url
+                    )
                     remote = spec.remote_name(entry) if spec.remote_name else entry
                     _download(listing_url + remote, dest, spec.gunzip, extras)
                 if item == "fasta":

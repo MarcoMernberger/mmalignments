@@ -1061,6 +1061,7 @@ class FastGrab(External):
             par=pick_spec(par, "configure"),
             cfg=pick_spec(cfg, "configure"),
         )
+        config_el.ex("skip")
         process_el = self.process(
             config=config_el,
             tag=pick_spec(tag, "process"),
@@ -1068,18 +1069,21 @@ class FastGrab(External):
             par=pick_spec(par, "process"),
             cfg=pick_spec(cfg, "process"),
         )
+        process_el.ex("skip")
         consolidate_el = self.consolidate(
             process=process_el,
             config=config_el,
             names=names,
             tag=pick_spec(tag, "consolidate"),
         )
+        consolidate_el.ex("skip")
         report_el = self.report(
             config=config_el,
             process=process_el,
             consolidate=consolidate_el,
             tag=pick_spec(tag, "report"),
         )
+        report_el.ex("skip")
 
         return consolidate_el, process_el, config_el, report_el
 

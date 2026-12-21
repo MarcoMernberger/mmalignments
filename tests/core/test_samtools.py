@@ -2,6 +2,9 @@
 
 import subprocess
 from pathlib import Path
+
+import pytest
+
 from mmalignments.models.aligners.samtools import Samtools
 
 
@@ -87,3 +90,16 @@ def test_chained_post_with_bwamem2_and_samtools(monkeypatch):
 
     # Verify that both samtools commands were invoked in order
     assert calls == ["sort", "index"]
+
+
+def test_samtools_version_non_utf8_build_flags(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Parse the version even when compiler flags contain invalid UTF-8 bytes."""
+    binary = tmp_path / "samtools"
+    binary.write_bytes(
+        b"#!/bin/sh\nprintf 'samtools 1.22.1\\nCFLAGS: \\253BUILDPATH\\273\\n'\n"
+    )
+    binary.chmod(0o700)
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert Samtools().version == "1.22.1"

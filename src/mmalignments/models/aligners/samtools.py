@@ -131,6 +131,8 @@ class Samtools(External):
             cp = subprocess.run(
                 [self.primary_binary, "--version"],
                 capture_output=True,
+                # Distribution-specific compiler flags can contain non-UTF-8 bytes.
+                errors="replace",
                 text=True,
                 check=True,
             )
