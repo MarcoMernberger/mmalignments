@@ -7,6 +7,7 @@ import logging
 import re
 import subprocess
 import warnings
+from dataclasses import dataclass
 from pathlib import Path
 from subprocess import CompletedProcess
 from typing import TYPE_CHECKING, Callable, Mapping, Sequence
@@ -322,7 +323,7 @@ def _assessment(
             "review",
             "Low frequency or limited supporting evidence. Confirm independently before interpreting.",
         )
-    filters = str(row.get("mutect_filter"))
+    filters = str(row.get("force_filter"))
     allele = str(row.get("AS_FilterStatus"))
     if (
         (filters == "PASS" and allele == "clustered_events")
@@ -347,7 +348,7 @@ def _assessment(
         not in {"PASS", "SITE", ".", "clustered_events"}
         or _number(row, "discovery_vaf_percent") is None
         or abs(float(str(row["discovery_vaf_percent"])) - fv) > max(1.0, 0.2 * fv)
-        or str(row.get("discovery_mutect_filter")) not in {"PASS", "clustered_events"}
+        or str(row.get("discovery_filter")) not in {"PASS", "clustered_events"}
     ):
         return decision(
             "limited_support",
@@ -365,6 +366,562 @@ def _assessment(
     else:
         reason += " The call passed filtering."
     return decision("strong_support", "consistent", reason)
+
+
+@dataclass(frozen=True)
+class SupportLimits:
+    """Minimum support required for a reporting tier.
+
+    Parameters
+    ----------
+    depth, fragments, strand : int
+        Total and alternative fragments and ALT reads per direction.
+    base_quality, mapping_quality, end_distance, lod : int
+        Median ALT qualities, read-end distance and tumor log odds.
+    """
+
+    depth: int
+    fragments: int
+    strand: int
+    base_quality: int
+    mapping_quality: int
+    end_distance: int
+    lod: int
+
+
+@dataclass(frozen=True)
+class AssessmentRules:
+    """Provisional review criteria shared by scoring and documentation.
+
+    Parameters
+    ----------
+    snv, low, indel : SupportLimits
+        Minimum evidence for each tier.
+    low_percent, standard_percent : float
+        Lower boundaries in percent.
+    max_indel : int
+        Maximum simple insertion or deletion length.
+    strand_gap : float
+        Maximum difference between forward fractions for REF and ALT.
+    """
+
+    snv: SupportLimits = SupportLimits(100, 20, 2, 20, 30, 5, 10)
+    low: SupportLimits = SupportLimits(1000, 50, 5, 20, 40, 10, 20)
+    indel: SupportLimits = SupportLimits(200, 30, 5, 20, 40, 10, 20)
+    low_percent: float = 1.0
+    standard_percent: float = 5.0
+    max_indel: int = 3
+    strand_gap: float = 0.30
+
+    def __post_init__(self) -> None:
+        """Reject invalid support thresholds."""
+        if not (
+            0 < self.low_percent < self.standard_percent <= 100
+            and 0 <= self.strand_gap <= 1
+            and self.max_indel > 0
+        ):
+            raise ValueError("Invalid assessment thresholds")
+        if any(
+            min(vars(tier).values()) <= 0 for tier in (self.snv, self.low, self.indel)
+        ):
+            raise ValueError("Support thresholds must be positive")
+
+
+_SUPPORT_LABELS = {
+    "strong_support": "Strong sequencing support",
+    "strong_low_frequency": "Strong low-frequency support",
+    "limited_support": "Needs confirmation",
+    "conflicting_support": "Conflicting evidence",
+    "no_alt_support": "No supporting fragments",
+    "no_alt_reads": "No supporting reads",
+    "unevaluated": "Unable to assess",
+}
+_FREQUENCY_LABELS = {
+    "consistent": "Consistent frequency estimates",
+    "moderate": "Approximate frequency",
+    "severe": "frequency estimates uncertain",
+    "presence_discordance": "frequency estimates uncertain",
+    "observed_zero": "No observed alternative support",
+    "low_depth": "Insufficient depth",
+    "unavailable": "Unable to quantify",
+    "artifact": "frequency estimates uncertain",
+}
+
+
+def _agreement(value: float | None, fragment: float | None) -> str:
+    """Compare two percentages without dividing by zero."""
+    if value is None or fragment is None:
+        return "unavailable"
+    gap = abs(value - fragment)
+    high, low = max(value, fragment), min(value, fragment)
+    if gap >= 20 or (gap >= 1 and high >= 3 * low):
+        return "severe"
+    if gap >= 5 or (gap >= 0.5 and gap >= 0.30 * high):
+        return "moderate"
+    return "consistent"
+
+
+def _repeat_flags(
+    paths: Sequence[Path], wanted: set[Allele]
+) -> dict[tuple[str, Allele], str]:
+    """Read only Mutect2 repeat annotations for candidate short indels."""
+    import gzip
+
+    result: dict[tuple[str, Allele], str] = {}
+    if not wanted:
+        return result
+    for path in paths:
+        opener = gzip.open if path.suffix in {".gz", ".bgz", ".bgzf"} else open
+        with opener(path, "rt") as handle:
+            declared = False
+            sample = None
+            for line in handle:
+                if line.startswith("##INFO=<ID=STR,"):
+                    declared = True
+                if line.startswith("#CHROM"):
+                    columns = line.rstrip().split("\t")
+                    if len(columns) != 10:
+                        raise ValueError(f"Expected single sample in {path}")
+                    sample = columns[9]
+                if line.startswith("#") or not line.strip():
+                    continue
+                chrom, pos, _, ref, alts, _, _, info = line.split("\t", 8)[:8]
+                for alt in alts.split(","):
+                    key = (chrom, int(pos), ref, alt)
+                    if key not in wanted:
+                        continue
+                    if not sample:
+                        raise ValueError(f"Missing sample in {path}")
+                    tags = set(info.split(";"))
+                    repeat = "STR" in tags or any(
+                        x.startswith(("RU=", "RPA="))
+                        and x.split("=", 1)[1] not in {"", "."}
+                        for x in tags
+                    )
+                    result[sample, key] = (
+                        "repeat" if repeat else "unflagged" if declared else "unknown"
+                    )
+    return result
+
+
+def _review_measurement(
+    row: Mapping[str, object], rules: AssessmentRules, repeat: str
+) -> Metrics:
+    """Assess one observation without consulting other samples."""
+
+    def number(key: str) -> float | None:
+        return _number(row, key)
+
+    reads, fragments, depth = (
+        number(k) for k in ("alt_count", "alt_fragment_count", "fragment_depth")
+    )
+    rv, fv, af = (number(k) for k in ("read_vaf_percent", "vaf_percent", "af_percent"))
+    rf, rr, fwd, rev = (number(k) for k in _STRANDS)
+
+    def fraction(a: float | None, b: float | None) -> float | None:
+        return a / (a + b) if a is not None and b is not None and a + b else None
+
+    ref_share, alt_share = fraction(rf, rr), fraction(fwd, rev)
+    gap = (
+        abs(ref_share - alt_share)
+        if ref_share is not None and alt_share is not None
+        else None
+    )
+    read_grade, model_grade = _agreement(rv, fv), _agreement(af, fv)
+    grades = {read_grade, model_grade}
+    grade = next(
+        x for x in ("severe", "unavailable", "moderate", "consistent") if x in grades
+    )
+
+    snv = row.get("variant_class") == "SNV"
+    low = snv and fv is not None and fv < rules.standard_percent
+    limits = rules.low if low else rules.snv if snv else rules.indel
+    floor = rules.low_percent if low else rules.standard_percent
+
+    def finish(status: str, reason: str, quant: str = grade) -> Metrics:
+        confident = status in {"strong_support", "strong_low_frequency"}
+        if quant in {"moderate", "severe"}:
+            reason += (
+                " The frequency is approximate."
+                if quant == "moderate"
+                else " The estimates disagree substantially. The precise frequency is uncertain."
+            )
+        label = _SUPPORT_LABELS[status]
+        # Annotate positive measurements even when an earlier QC check took priority.
+        if not confident and reads and fragments and fv is not None:
+            min_frequency = (
+                rules.low_percent if row.get("variant_class") == "MNV" else floor
+            )
+            if (
+                fv < min_frequency
+                or (depth is not None and depth < limits.depth)
+                or min(reads, fragments) < limits.fragments
+                or (
+                    fwd is not None
+                    and rev is not None
+                    and min(fwd, rev) < limits.strand
+                )
+            ):
+                label += " (support below threshold)"
+        return {
+            "assessment": label,
+            "evidence_status": status,
+            "confident": confident,
+            "reason": reason,
+            "frequency_assessment": _FREQUENCY_LABELS[quant],
+            "quantification_status": quant,
+            "frequency_reliable": confident and quant == "consistent",
+            "read_fragment_agreement": read_grade,
+            "model_fragment_agreement": model_grade,
+            "ref_forward_fraction": ref_share,
+            "alt_forward_fraction": alt_share,
+            "strand_gap_pp": 100 * gap if gap is not None else None,
+            "repeat_annotation": repeat,
+        }
+
+    if reads == 0:
+        if fragments:
+            return finish(
+                "no_alt_reads",
+                "No alternative reads. Fragment assignments alone cannot establish presence.",
+                "presence_discordance",
+            )
+        if fragments is None or not depth:
+            return finish(
+                "no_alt_reads",
+                "No alternative reads. Fragment depth could not be evaluated.",
+                "unavailable",
+            )
+        if depth < rules.snv.depth:
+            return finish(
+                "no_alt_support",
+                "No alternative reads or fragments. Coverage is limited.",
+                "low_depth",
+            )
+        return finish(
+            "no_alt_support",
+            f"No alternative reads or fragments among {depth:,.0f} fragments assessed. Lower frequencies remain possible.",
+            "observed_zero",
+        )
+    if reads is None or fragments is None or not depth:
+        return finish(
+            "unevaluated", "Read or fragment evidence is missing.", "unavailable"
+        )
+    if fragments == 0:
+        return finish(
+            "conflicting_support",
+            "Only the read count supports this change. No alternative fragments were assigned.",
+            "presence_discordance",
+        )
+    if fv is None or depth < rules.snv.depth:
+        return finish(
+            "limited_support", "Insufficient usable fragment coverage.", "low_depth"
+        )
+    if fwd is None or rev is None:
+        return finish(
+            "limited_support",
+            "The direction of supporting reads is unavailable.",
+            "unavailable",
+        )
+    if (
+        gap is not None
+        and gap > rules.strand_gap
+        and rf is not None
+        and rr is not None
+        and rf + rr >= 20
+    ):
+        return finish(
+            "conflicting_support",
+            f"Forward reads account for {alt_share:.0%} of variant support and {ref_share:.0%} of reference support. This imbalance needs review.",
+            "artifact",
+        )
+    if min(fwd, rev) == 0:
+        return finish(
+            "limited_support",
+            "Support is confined to one direction or absent from the strand counts. Amplicon geometry may contribute.",
+            "artifact",
+        )
+    if rv is None or af is None:
+        return finish(
+            "limited_support", "A frequency estimate is missing.", "unavailable"
+        )
+    if min(rv, fv, af) <= 0 or (fragments > reads and grade == "severe"):
+        return finish(
+            "conflicting_support",
+            "The read, fragment or model assignments need review.",
+            "artifact",
+        )
+
+    if not snv:
+        ref, alt = str(row["ref"]), str(row["alt"])
+        if not (
+            min(len(ref), len(alt)) == 1
+            and 1 <= abs(len(ref) - len(alt)) <= rules.max_indel
+            and ref[0] == alt[0]
+            and set(ref + alt) <= set("ACGT")
+        ):
+            return finish(
+                "limited_support",
+                "A complex or longer change requires separate confirmation.",
+                "artifact",
+            )
+    if depth < limits.depth:
+        return finish(
+            "limited_support",
+            f"Fewer than {limits.depth:,} fragments were assessed for this type of change.",
+            "low_depth",
+        )
+    if (
+        fv < floor
+        or min(reads, fragments) < limits.fragments
+        or min(fwd, rev) < limits.strand
+    ):
+        return finish(
+            "limited_support",
+            "Frequency or support in reads, fragments or individual directions is below the review threshold.",
+        )
+    if not snv and repeat != "unflagged":
+        return finish(
+            "limited_support",
+            "A repeat was flagged or repeat information is unavailable.",
+            "artifact",
+        )
+    checks = (
+        ("alt_median_base_quality", limits.base_quality, "base quality"),
+        ("alt_median_mapping_quality", limits.mapping_quality, "alignment quality"),
+        ("MPOS", limits.end_distance, "distance from a read end"),
+        ("TLOD", limits.lod, "statistical support"),
+    )
+    for field, cutoff, label in checks:
+        value = number(field)
+        if value is None or value < cutoff:
+            return finish(
+                "limited_support",
+                f"The {label} is missing or below {cutoff}.",
+                "artifact",
+            )
+
+    def accepted(prefix: str) -> bool:
+        site = str(row.get("discovery_filter" if prefix else "force_filter"))
+        allele = str(row.get(prefix + "AS_FilterStatus"))
+        return (site == "PASS" and allele in {"PASS", "SITE", "."}) or (
+            snv
+            and site == "clustered_events"
+            and allele in {"PASS", "SITE", ".", "clustered_events"}
+        )
+
+    if not accepted(""):
+        return finish(
+            "limited_support",
+            "The caller flagged possible interference or uncertain support.",
+            "artifact",
+        )
+    clustered = row.get("force_filter") == "clustered_events"
+    if clustered or low or not snv:
+        prior = number("discovery_vaf_percent")
+        if (
+            str(row.get("discovery_emitted")).lower() != "true"
+            or not accepted("discovery_")
+            or prior is None
+            or prior <= 0
+            or abs(prior - fv) > max(1.0, 0.2 * fv)
+        ):
+            return finish(
+                "limited_support",
+                "The initial analysis lacks comparable evidence for this change.",
+            )
+    if not snv and (
+        grade != "consistent"
+        or row.get("representation") not in {"exact", "equivalent"}
+        or row.get("discovery_representation") not in {"exact", "equivalent"}
+    ):
+        return finish(
+            "limited_support",
+            "The indel needs consistent frequencies and a matching sequence in both analyses.",
+        )
+    if low and grade == "severe":
+        return finish(
+            "limited_support", "The low-frequency observation needs confirmation."
+        )
+    reason = f"{fragments:,.0f} of {depth:,.0f} fragments support this change, with reads in both directions."
+    if low:
+        reason += " The low-frequency signal meets the additional quality checks."
+    if clustered:
+        reason += " Nearby changes were flagged, but the initial and targeted estimates agree."
+    if grade == "severe":
+        reason += " Both read and fragment counts support presence."
+    return finish("strong_low_frequency" if low else "strong_support", reason)
+
+
+def _methods_notes(rules: AssessmentRules) -> list[tuple[str, str]]:
+    """Use the same criteria in the printable guide and workbook."""
+    notes = [
+        (
+            "Purpose",
+            "We first search for changes and then measure the selected changes in each sample. Both analyses use the same sequencing data. All samples are treated equally. No parental or background comparison is used.",
+        ),
+        (
+            "Reading the table",
+            "Assessment describes evidence for presence. Frequency assessment describes how closely the estimates agree. Confident means strong sequencing support. Frequency reliable additionally requires consistent estimates. Neither establishes an acquired mutation, a functional effect or a diagnosis.",
+        ),
+        (
+            "Support below threshold",
+            "A signal was measured in both reads and fragments, but its frequency, coverage, supporting counts or support in one direction falls below a reporting minimum. This label does not prove absence. Complex changes still need review.",
+        ),
+        (
+            "Calling history",
+            "Emitted means the caller listed the change. Pass means the site passed filtering. Discovery is the initial search and force is the targeted measurement. The allele flag also checks the individual change. Historical call records initial detection in this study.",
+        ),
+        (
+            "Three estimates",
+            "Read and fragment percentages divide the corresponding alternative count by its informative total. Paired reads can overlap. The model estimate also uses uncertainty about sequence assignments. Percentages describe sequenced material, not the percentage of cells.",
+        ),
+        (
+            "Zero support",
+            "A count of zero alternative reads never qualifies as evidence of presence, even if the model or fragment estimate is positive. Reads without supporting fragments also need review. A blank is unavailable. A zero cannot exclude a rarer population.",
+        ),
+    ]
+    for name, interval, t in [
+        ("Single-base change", f"at least {rules.standard_percent:g}%", rules.snv),
+        (
+            "Strong low-frequency support",
+            f"from {rules.low_percent:g}% to below {rules.standard_percent:g}%",
+            rules.low,
+        ),
+        (
+            "Simple insertion or deletion",
+            f"at least {rules.standard_percent:g}% and up to {rules.max_indel} bases",
+            rules.indel,
+        ),
+    ]:
+        notes.append(
+            (
+                name,
+                f"Fragment frequency {interval}. Minimums are {t.depth:,} total fragments, {t.fragments} supporting fragments and reads each, {t.strand} supporting reads per direction, median base quality {t.base_quality}, median mapping quality {t.mapping_quality}, median distance from a read end {t.end_distance} bases and tumor log odds {t.lod}. The frequency boundary applies to the fragment estimate.",
+            )
+        )
+    notes.extend(
+        [
+            (
+                "Caller checks",
+                "Site and allele filters must allow the change. Nearby clustered changes alone can be accepted for single-base changes. Those cases, low-frequency calls and short insertions or deletions require the same allele in discovery with positive fragment frequency within the larger of 1 percentage point and 20% of the targeted estimate. Both rounds must meet filter requirements.",
+            ),
+            (
+                "Small insertions and deletions",
+                "Both rounds must pass filtering, match the sequence and have compatible representation. Frequency estimates must be consistent. A repeat alert or unavailable repeat annotation requires review. Only caller annotations are used. They cannot exclude every repetitive sequence or verify both ends of a change.",
+            ),
+            (
+                "Direction check",
+                f"One-direction evidence needs review. With at least 20 reference reads we flag forward proportions differing by more than {100 * rules.strand_gap:g} percentage points. Too few reference reads limit this comparison.",
+            ),
+            (
+                "Frequency agreement",
+                "We compare the fragment percentage with the read and model percentages separately. A difference of at least 5 percentage points, or at least 0.5 points and 30% of the larger estimate, is moderate. Severe means at least 20 points, or at least 1 point and a threefold difference. The larger warning governs. Strong ordinary single-base evidence can coexist with uncertain frequency. Severe disagreement prevents strong low-frequency support.",
+            ),
+            (
+                "Additional review",
+                "Missing evidence, insufficient depth, nonpositive frequency estimates with positive counts, or severe disagreement with more supporting fragments than reads prevent automatic acceptance. A technical concern can make a frequency uncertain even when the percentages agree.",
+            ),
+            (
+                "Limits",
+                "These are provisional research review criteria, not a validated detection limit. PCR amplification can produce many copies of one molecule. Both read directions may come from the same fragment. Low-level signals can include background error or carryover. Confirm consequential findings independently.",
+            ),
+        ]
+    )
+    return notes
+
+
+def _write_methods(
+    path: Path, block: str, frame: pd.DataFrame, notes: list[tuple[str, str]]
+) -> None:
+    """Write a printable, self-contained explanation of the actual thresholds."""
+    from html import escape
+
+    title = f"{escape(block)} · How to read the variant results"
+    html = [
+        f"""<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>
+    <style>body{{max-width:48rem;margin:auto;padding:2rem;color:#153245;font:16px/1.5 system-ui}}
+    h1,h2{{line-height:1.2}}h2{{font-size:1.13rem;color:#056360;margin-bottom:.3rem}}
+    section,tr{{break-inside:avoid}}table{{border-collapse:collapse;width:100%}}
+    td,th{{text-align:left;border-bottom:1px solid #acc;padding:.35rem}}td:last-child{{text-align:right}}
+    @media print{{body{{font-size:10pt;padding:0}}}}</style>
+    <h1>{title}</h1><p>{frame["sample"].nunique()} samples · {frame["mutation_id"].nunique()} variants · {len(frame)} sample–variant measurements</p>
+    <table><tr><th>Assessment</th><th>Measurements</th></tr>"""
+    ]
+    for label in sorted(frame["assessment"].unique()):
+        html.append(
+            f"<tr><td>{escape(label)}</td><td>{frame['assessment'].eq(label).sum()}</td></tr>"
+        )
+    html.append("</table>")
+    for heading, text in notes:
+        html.append(f"<section><h2>{escape(heading)}</h2>{escape(text)}</section>")
+    path.write_text("".join(html) + "</html>", encoding="utf-8")
+
+
+def _review_table(
+    data: pd.DataFrame, rules: AssessmentRules, paths: Sequence[Path]
+) -> pd.DataFrame:
+    """Retain the original diagnostics alongside revised presence and frequency grades."""
+    import pandas as pd
+
+    keys = [
+        (str(c), int(p), str(r), str(a))
+        for c, p, r, a in data[["chrom", "pos", "ref", "alt"]].itertuples(
+            index=False, name=None
+        )
+    ]
+    wanted = {
+        k
+        for k, frequency in zip(keys, data["vaf_percent"])
+        if pd.notna(frequency)
+        and frequency >= rules.standard_percent
+        and min(len(k[2]), len(k[3])) == 1
+        and 0 < abs(len(k[2]) - len(k[3])) <= rules.max_indel
+    }
+    flags = _repeat_flags(paths, wanted)
+    rows = [
+        _review_measurement(
+            row,
+            rules,
+            flags.get(
+                (str(row["sample"]), k), "unknown" if k in wanted else "not_applicable"
+            ),
+        )
+        for k, row in zip(keys, data.to_dict("records"))
+    ]
+    fields = list(_review_measurement({}, rules, "unknown"))
+    revised = pd.DataFrame(rows, columns=fields, index=data.index)
+    legacy = ("frequency_discordant", "frequency_discordance_reason", "qc_warnings")
+    frame = (
+        data.rename(
+            columns={
+                key: "previous_" + key for key in [*fields, *legacy] if key in data
+            }
+        )
+        .join(revised)
+        .copy()
+    )
+    grade_flags = (
+        frame[["read_fragment_agreement", "model_fragment_agreement"]]
+        .isin(["moderate", "severe"])
+        .any(axis=1)
+    )
+    frame["frequency_discordant"] = (grade_flags & frame["alt_count"].gt(0)) | frame[
+        "quantification_status"
+    ].eq("presence_discordance")
+    frame["frequency_discordance_reason"] = (
+        "Read vs fragment: "
+        + frame["read_fragment_agreement"]
+        + ". Model vs fragment: "
+        + frame["model_fragment_agreement"]
+    ).where(frame["frequency_discordant"])
+    missing_support = frame["quantification_status"].eq("presence_discordance")
+    frame.loc[missing_support, "frequency_discordance_reason"] = frame.loc[
+        missing_support, "reason"
+    ]
+    frame["qc_warnings"] = frame["reason"].where(~frame["frequency_reliable"].eq(True))
+    return frame
 
 
 def _predicted_effect(value: object) -> str:
@@ -475,13 +1032,15 @@ def _customer_reports(
     min_depth: int,
     min_alt: int,
     min_percent: float,
+    *,
+    guide: list[tuple[str, str]] | None = None,
 ) -> None:
     """Write an offline dashboard and an annotated workbook."""
     import pandas as pd
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
 
-    notes = [
+    notes = guide or [
         (
             "Interpretation",
             "Confidence describes sequencing support only. Origin and effect on p53 require separate assessment.",
@@ -589,7 +1148,11 @@ def _customer_reports(
         row=2,
         col=1,
     )
-    for sample, group in frame.groupby("sample", sort=False):
+    from plotly.colors import qualitative
+
+    palette = qualitative.Dark24
+    for i, (sample, group) in enumerate(frame.groupby("sample", sort=False)):
+        color = palette[i % len(palette)]
         fig.add_trace(
             go.Scatter(
                 x=group["af_percent"],
@@ -597,6 +1160,7 @@ def _customer_reports(
                 mode="markers",
                 text=group["mutation_id"] + " · " + group["reason"],
                 name=sample,
+                marker_color=color,
                 legendgroup=sample,
             ),
             row=2,
@@ -608,7 +1172,9 @@ def _customer_reports(
                 y=group["vaf_percent"],
                 name=sample,
                 hovertext=group["reason"],
-                showlegend=False,
+                marker_color=color,
+                legend="legend2",
+                showlegend=True,
                 legendgroup=sample,
             ),
             row=3,
@@ -619,6 +1185,8 @@ def _customer_reports(
     fig.update_layout(
         height=max(1300, 55 * len(grid)),
         barmode="group",
+        legend=dict(title_text="Sample", x=1.02, y=0.62, yanchor="top"),
+        legend2=dict(title_text="Sample", x=1.02, y=0.265, yanchor="top"),
         plot_bgcolor="#eeeeee",
         updatemenus=[
             dict(
@@ -663,6 +1231,16 @@ _EVIDENCE = (
     "ORIGINAL_RECORD",
     "alt_index",
 )
+_CALL_HISTORY = (
+    "historical_call",
+    "discovery_emitted",
+    "discovery_pass",
+    "discovery_filter",
+    "force_emitted",
+    "force_pass",
+    "force_filter",
+    "force_allele_pass",
+)
 _MEASURES = (
     "called_by_mutect",
     "mutect_filter",
@@ -683,6 +1261,93 @@ _MEASURES = (
     *_EVIDENCE,
     *_EXPANDED,
 )
+
+
+def _compact_counts(frame: pd.DataFrame) -> pd.DataFrame:
+    """Keep candidate metadata and key measurements. Full VCF evidence lives in events."""
+    metadata = list(frame.columns[: frame.columns.get_loc("sample")])
+    keep = [
+        *metadata,
+        "sample",
+        *_CALL_HISTORY,
+        "discovery_allele_pass",
+        "ref_count",
+        "alt_count",
+        "other_count",
+        "depth",
+        "ref_fragment_count",
+        "alt_fragment_count",
+        "fragment_depth",
+        "read_vaf_percent",
+        "vaf_percent",
+        "af_percent",
+        "measurement_state",
+        "representation",
+        "related_events",
+        "TLOD",
+        "AS_FilterStatus",
+        "MPOS",
+        *_STRANDS,
+        "alt_median_base_quality",
+        "alt_median_mapping_quality",
+        "events_in_region",
+        "events_in_haplotype",
+        "discovery_AS_FilterStatus",
+        "discovery_representation",
+        "discovery_alt_fragment_count",
+        "discovery_fragment_depth",
+        "discovery_vaf_percent",
+        "discovery_af_percent",
+    ]
+    if "passing_by_model" in frame:
+        keep.extend(["PGT", "PID", "PS"])
+    return frame.loc[:, keep]
+
+
+def _evaluation_columns(frame: pd.DataFrame) -> pd.DataFrame:
+    """Retain the measurements and checks explaining each final decision."""
+    return frame.loc[
+        :,
+        [
+            "block",
+            "mutation_id",
+            "chrom",
+            "pos",
+            "ref",
+            "alt",
+            "hgvs_g",
+            "hgvs_c",
+            "hgvs_p",
+            "predicted_effect",
+            "sample",
+            *_CALL_HISTORY,
+            "variant_class",
+            "alt_count",
+            "depth",
+            "alt_fragment_count",
+            "fragment_depth",
+            "read_vaf_percent",
+            "fragment_vaf_percent",
+            "mutect_af_percent",
+            "discovery_vaf_percent",
+            "alt_forward",
+            "alt_reverse",
+            "strand_gap_pp",
+            "alt_median_base_quality",
+            "alt_median_mapping_quality",
+            "MPOS",
+            "TLOD",
+            "AS_FilterStatus",
+            "repeat_annotation",
+            "read_fragment_agreement",
+            "model_fragment_agreement",
+            "confident",
+            "assessment",
+            "frequency_reliable",
+            "frequency_assessment",
+            "reason",
+        ],
+    ]
 
 
 def _candidate_allele_metrics(
@@ -1898,6 +2563,7 @@ class GATK(External):
             discovery_paths=[el.file for el in discovery],
             min_fragment_depth=min_fragment_depth,
             evidence_path=artifacts["evidence"].resolve(),
+            compact=True,
             frag_matrix_path=artifacts["frag_vaf_matrix"].resolve(),
             meta_columns=meta_columns,
         )
@@ -1922,6 +2588,7 @@ class GATK(External):
         discovery_paths: Sequence[Path] = (),
         min_fragment_depth: int | None = None,
         evidence_path: Path | None = None,
+        compact: bool = False,
         frag_matrix_path: Path | None = None,
         meta_columns: list[str] | None = None,
     ) -> Runnable:
@@ -1930,7 +2597,7 @@ class GATK(External):
         Supply one VCF per sample. Candidates require block, mutation_id,
         chrom, pos, ref, and alt columns. Matching uses chrom, pos, ref, and
         each individual ALT allele. Filtered calls retain their measurements.
-        called_by_mutect reflects site PASS. Optional called_<sample> flags are
+        force_pass reflects site PASS. Optional called_<sample> flags are
         reported separately as historical_call. Read counts use AD. Both
         matrices and counts use percentages. af_percent is Mutect2 AF and
         vaf_percent is pre-split FRAG_VAF (ALT FAD / total FAD). Missing
@@ -1952,6 +2619,9 @@ class GATK(External):
             Optional discovery VCFs.
         evidence_path : Path or None
             All emitted alleles from both stages.
+        compact : bool
+            Use the workflow reporting schema. Standalone callers retain all
+            raw measurements by default.
         frag_matrix_path : Path or None
             Destination for the fragment VAF matrix. Defaults to a sibling of
             matrix_path with a frag_vaf_matrix suffix in the filename stem.
@@ -1987,14 +2657,7 @@ class GATK(External):
 
             count_columns = [
                 "sample",
-                "historical_call",
-                "discovery_emitted",
-                "discovery_pass",
-                "discovery_filter",
-                "force_emitted",
-                "force_pass",
-                "force_filter",
-                "force_allele_pass",
+                *_CALL_HISTORY,
                 *_MEASURES,
                 *("discovery_" + name for name in _MEASURES),
             ]
@@ -2134,6 +2797,8 @@ class GATK(External):
             )
             write_frame(matrix, matrix_path, index=False)
             write_frame(frag_matrix, frag_matrix_path, index=False)
+            if compact:
+                count_table = _compact_counts(count_table)
             write_frame(count_table, counts_path, index=False)
 
         return Runnable(
@@ -2276,6 +2941,176 @@ class GATK(External):
         return Runnable(run, display=f"Assess mutation measurements in {source}")
 
     @element
+    def assessment_report(
+        self,
+        evaluation: Element,
+        *,
+        block: str | int,
+        mutect_elements: Sequence[Element] = (),
+        rules: AssessmentRules = AssessmentRules(),
+        tag: TagType | None = None,
+        out: OutType | None = None,
+    ) -> Element:
+        """Add a reviewed reporting branch without replacing cached analyses.
+
+        Parameters
+        ----------
+        evaluation : Element
+            Existing evaluation containing both rounds of Mutect2 evidence.
+        block : str or int
+            Sample group used as the filename prefix.
+        mutect_elements : sequence of Element
+            Normalized force calls for optional STR annotations.
+        rules : AssessmentRules
+            Reporting thresholds.
+        tag : TagType or None
+            Identity overrides.
+        out : OutType or None
+            Output location overrides.
+
+        Returns
+        -------
+        Element
+            Revised results and a printable customer guide.
+        """
+        from mmalignments.services.io import safe_name
+
+        name = safe_name(block)
+        source = evaluation.file.resolve()
+        paths = tuple(el.file.resolve() for el in mutect_elements)
+        resolved = evaluation.tag.bump(flag="assessment_report").resolve(tag)
+        files = ArtifactSet.from_outspec(
+            OutSpec(
+                folder=source.parent / "assessment",
+                stem=f"{name}_variant_evaluation",
+                ext="tsv",
+                additional_output={
+                    "selected": FileSpec(f"{name}_mutation_counts_selected", "tsv"),
+                    "summary": FileSpec(f"{name}_variant_summary", "tsv"),
+                    "workbook": FileSpec(f"{name}_mutations", "xlsx"),
+                    "plots": FileSpec(f"{name}_report", "html"),
+                    "methods": FileSpec(f"{name}_assessment_rules", "html"),
+                },
+            ).resolve(out)
+        )
+        if set(files.files).intersection((source, *paths)):
+            raise ValueError("Reviewed output must differ from the existing evaluation")
+        return Element(
+            Element.generate_key(
+                resolved, self.version_name, f"assessment_report_{name}"
+            ),
+            self.assessment_report_runner(source, files, str(block), paths, rules),
+            tag=resolved,
+            artifacts=files,
+            pres=(evaluation, *mutect_elements),
+            inputs=(source, *paths),
+            determinants=("support_review_v2", repr(rules)),
+        )
+
+    def assessment_report_runner(
+        self,
+        source: Path,
+        files: ArtifactSet,
+        block: str,
+        paths: Sequence[Path],
+        rules: AssessmentRules,
+    ) -> Runnable:
+        """Prepare customer results from the existing evaluation and caller annotations.
+
+        Parameters
+        ----------
+        source : Path
+            Existing evaluation TSV.
+        files : ArtifactSet
+            Output tables, workbook and HTML files.
+        block : str
+            Group label.
+        paths : sequence of Path
+            Normalized Mutect2 files for short indel context.
+        rules : AssessmentRules
+            Thresholds shared by evaluation and documentation.
+
+        Returns
+        -------
+        Runnable
+            Deferred reporting step.
+        """
+        from mmalignments.services.dependencies import depends
+
+        @depends(
+            _review_table,
+            _review_measurement,
+            _agreement,
+            _repeat_flags,
+            _methods_notes,
+            _write_methods,
+        )
+        def run() -> None:
+            frame = _review_table(_report_frame(source), rules, paths)
+            for column in ("hgvs_g", "hgvs_c", "hgvs_p"):
+                if column not in frame:
+                    frame[column] = None
+            frame["fragment_vaf_percent"] = frame["vaf_percent"]
+            frame["mutect_af_percent"] = frame["af_percent"]
+            selected = frame.reindex(
+                columns=[
+                    "sample",
+                    *_CALL_HISTORY,
+                    "chrom",
+                    "pos",
+                    "ref",
+                    "alt",
+                    "hgvs_g",
+                    "hgvs_c",
+                    "hgvs_p",
+                    "predicted_effect",
+                    "ref_count",
+                    "alt_count",
+                    "depth",
+                    "ref_fragment_count",
+                    "alt_fragment_count",
+                    "fragment_depth",
+                    "read_vaf_percent",
+                    "fragment_vaf_percent",
+                    "mutect_af_percent",
+                    "confident",
+                    "assessment",
+                    "frequency_reliable",
+                    "frequency_assessment",
+                    "reason",
+                ]
+            ).copy()
+            for column in (
+                "read_vaf_percent",
+                "fragment_vaf_percent",
+                "mutect_af_percent",
+            ):
+                selected[column] = selected[column].map(
+                    lambda x: float(f"{x:.6g}"), na_action="ignore"
+                )
+            summary = _variant_summary(frame, None)
+            summary = summary.drop(
+                columns=[c for c in summary if c.startswith("parental_")]
+            )
+            notes = _methods_notes(rules)
+            write_frame(_evaluation_columns(frame), files.primary.resolve(), index=False)
+            write_frame(selected, files["selected"].resolve(), index=False)
+            write_frame(summary, files["summary"].resolve(), index=False)
+            _write_methods(files["methods"].resolve(), block, frame, notes)
+            _customer_reports(
+                frame,
+                selected,
+                summary,
+                files,
+                rules.snv.depth,
+                rules.snv.fragments,
+                rules.standard_percent,
+                guide=notes,
+            )
+
+        return Runnable(run, display=f"Review sequencing support for {block}")
+
+    @element
     def evaluate_variants(
         self,
         qc: Element,
@@ -2415,9 +3250,12 @@ class GATK(External):
             frame["predicted_effect"] = frame.get(
                 "vep_consequence", pd.Series(index=frame.index, dtype=str)
             ).map(_predicted_effect)
+            frame["fragment_vaf_percent"] = frame["vaf_percent"]
+            frame["mutect_af_percent"] = frame["af_percent"]
             selected = frame.reindex(
                 columns=[
                     "sample",
+                    *_CALL_HISTORY,
                     "chrom",
                     "pos",
                     "ref",
